@@ -1,6 +1,10 @@
+using System.Collections;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
+using System.Reflection;
 using System.Text;
+using System.Windows.Data;
 using FinanveManager.Data.Models;
 using FinanveManager.Data.Persistence;
 using FinanveManager.Data.Services;
@@ -317,6 +321,7 @@ public sealed class MainViewModel : ViewModelBase
         });
         RefreshCommand = new RelayCommand(async () => await LoadAllAsync());
         GoHomeCommand = new RelayCommand(() => IsHubVisible = true);
+        ClearSectionSearchCommand = new RelayCommand(() => SectionSearch = string.Empty);
 
         // Budgets & CEO Project Management
         CreateProjectCommand = new RelayCommand(async () => await CreateProjectAsync());
@@ -527,6 +532,127 @@ public sealed class MainViewModel : ViewModelBase
     {
         get => _isStatusError;
         set => SetField(ref _isStatusError, value);
+    }
+
+    // Единый поиск по текущему разделу: фильтрует все таблицы раздела, не меняя данные.
+    private string _sectionSearch = string.Empty;
+    public string SectionSearch
+    {
+        get => _sectionSearch;
+        set
+        {
+            if (!SetField(ref _sectionSearch, value)) return;
+            ApplySectionSearch();
+        }
+    }
+
+    public bool HasSectionSearch => !string.IsNullOrWhiteSpace(_sectionSearch);
+
+    public string SectionSearchSummary
+    {
+        get
+        {
+            if (!HasSectionSearch || IsHubVisible) return string.Empty;
+            int shown = GetSectionViews().Sum(view => view.Cast<object>().Count());
+            return shown == 0 ? "Ничего не найдено" : $"Найдено: {shown}";
+        }
+    }
+
+    /// <summary>Подсказка в строке поиска зависит от открытого раздела.</summary>
+    public string SectionSearchPlaceholder => SelectedSection switch
+    {
+        AppSection.Dashboard => "Код или проект…",
+        AppSection.ProjectsAndBudgets => "Проект, объект, статья…",
+        AppSection.PaymentRequests => "Номер, договор, статья, статус…",
+        AppSection.SiteActs => "Акт, этап, объект…",
+        AppSection.PaymentCalendar => "Позиция графика, дата…",
+        AppSection.ContractsAndStatements => "Договор, контрагент, УНП…",
+        AppSection.RisksAndP80 => "Код, событие, владелец…",
+        AppSection.Reports => "Любая ячейка отчёта…",
+        AppSection.Administration => "Логин, ФИО, правило…",
+        AppSection.AuditLog => "Пользователь, действие, объект…",
+        _ => "Поиск по разделу…"
+    };
+
+    private IEnumerable<ICollectionView> GetSectionViews()
+    {
+        if (IsHubVisible) return Enumerable.Empty<ICollectionView>();
+
+        IEnumerable<IEnumerable> collections = SelectedSection switch
+        {
+            AppSection.Dashboard => new IEnumerable[]
+                { Forecasts, DashboardPendingRequests, DashboardCashDays, Notifications },
+            AppSection.ProjectsAndBudgets => new IEnumerable[]
+                { ProjectAssignments, FreeLimits, BudgetVersions, BudgetLimits },
+            AppSection.PaymentRequests => new IEnumerable[]
+                { MaterialRequests, PaymentRequests },
+            AppSection.SiteActs => new IEnumerable[]
+                { WorkStages, Acts },
+            AppSection.PaymentCalendar => new IEnumerable[]
+                { CalendarDays, ScheduleItems },
+            AppSection.ContractsAndStatements => new IEnumerable[]
+                { Contracts, MaterialRequests, Suppliers, SupplierOffers, Advances },
+            AppSection.RisksAndP80 => new IEnumerable[]
+                { Risks, Sensitivity },
+            AppSection.Reports => new IEnumerable[] { ReportRows },
+            AppSection.Administration => new IEnumerable[]
+                { Users, NormRules, CurrencyRates },
+            AppSection.AuditLog => new IEnumerable[] { AuditLogs },
+            _ => Array.Empty<IEnumerable>()
+        };
+
+        return collections.Select(CollectionViewSource.GetDefaultView);
+    }
+
+    private void ApplySectionSearch()
+    {
+        var term = _sectionSearch.Trim();
+        foreach (var view in GetSectionViews())
+        {
+            view.Filter = term.Length == 0 ? null : item => MatchesSearch(item, term);
+            view.Refresh();
+        }
+
+        OnPropertyChanged(nameof(HasSectionSearch));
+        OnPropertyChanged(nameof(SectionSearchSummary));
+        OnPropertyChanged(nameof(SectionSearchPlaceholder));
+    }
+
+    /// <summary>Совпадение по любому простому полю строки — достаточно для быстрого поиска в таблицах.</summary>
+    private static bool MatchesSearch(object? item, string term)
+    {
+        if (item == null) return false;
+
+        foreach (var property in item.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        {
+            if (property.GetIndexParameters().Length > 0 || !IsSearchableType(property.PropertyType))
+                continue;
+
+            object? value;
+            try { value = property.GetValue(item); }
+            catch { continue; }
+
+            if (value == null) continue;
+            var text = value is DateTime date
+                ? date.ToString("dd.MM.yyyy")
+                : value.ToString();
+
+            if (!string.IsNullOrEmpty(text) && text.Contains(term, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsSearchableType(Type type)
+    {
+        var underlying = Nullable.GetUnderlyingType(type) ?? type;
+        return underlying == typeof(string)
+            || underlying == typeof(decimal)
+            || underlying == typeof(Guid)
+            || underlying == typeof(DateTime)
+            || underlying.IsPrimitive
+            || underlying.IsEnum;
     }
 
     // Dashboard KPIs
@@ -1002,6 +1128,7 @@ public sealed class MainViewModel : ViewModelBase
     public RelayCommand<NavItemViewModel> SelectSectionCommand { get; }
     public RelayCommand RefreshCommand { get; }
     public RelayCommand GoHomeCommand { get; }
+    public RelayCommand ClearSectionSearchCommand { get; }
     public RelayCommand CreateProjectCommand { get; }
     public RelayCommand AddObjectStageCommand { get; }
     public RelayCommand AssignMemberCommand { get; }
@@ -1154,6 +1281,8 @@ public sealed class MainViewModel : ViewModelBase
             case AppSection.Administration: await LoadAdminAsync(); break;
             case AppSection.AuditLog: await LoadAuditLogsAsync(); break;
         }
+
+        ApplySectionSearch();
     }
 
     private async Task LoadLookupsAsync()
@@ -1384,6 +1513,7 @@ public sealed class MainViewModel : ViewModelBase
             SelectedRequest = PaymentRequests[0];
 
         await LoadMaterialRequestsAsync();
+        OnPropertyChanged(nameof(SectionSearchSummary));
     }
 
     private async Task LoadMaterialRequestsAsync()

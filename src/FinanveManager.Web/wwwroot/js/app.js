@@ -43,6 +43,35 @@
     }, 7000);
   });
 
+  // Живой поиск по таблице там, где серверная фильтрация исказила бы сводные KPI.
+  // Разметка: <input data-live-filter="#tableId" data-live-count="#counterId">.
+  document.querySelectorAll("[data-live-filter]").forEach(function (input) {
+    var target = document.querySelector(input.getAttribute("data-live-filter"));
+    if (!target) return;
+
+    var isTable = target.tagName === "TABLE";
+    var rows = Array.prototype.slice.call(
+      isTable ? target.querySelectorAll("tbody tr") : target.querySelectorAll("[data-live-item]")
+    );
+    var counter = input.getAttribute("data-live-count")
+      ? document.querySelector(input.getAttribute("data-live-count"))
+      : null;
+
+    var apply = function () {
+      var term = input.value.trim().toLowerCase();
+      var shown = 0;
+      rows.forEach(function (row) {
+        var match = !term || row.textContent.toLowerCase().indexOf(term) >= 0;
+        row.hidden = !match;
+        if (match) shown++;
+      });
+      if (counter) counter.textContent = shown;
+    };
+
+    input.addEventListener("input", apply);
+    input.addEventListener("search", apply);
+  });
+
   // Клавиатурная навигация по плиткам главного меню: стрелки двигают фокус.
   var tiles = Array.prototype.slice.call(document.querySelectorAll(".tiles .tile"));
   if (tiles.length > 0) {

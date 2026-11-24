@@ -175,6 +175,37 @@
             <a class="btn btn-outline btn-sm" asp-controller="Contracts" asp-action="Export1C">Выгрузка для 1С (1CClientBankExchange)</a>
         }
     </div>
+
+    <form method="get" asp-controller="Contracts" asp-action="Index" class="filter-panel">
+        <div class="filter-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" name="q" value="@Model.Query" placeholder="Номер, контрагент, УНП, спецификация..." />
+        </div>
+        <div class="filter-field">
+            <label>Проект</label>
+            <select name="projectId">
+                <option value="">Все проекты</option>
+                @foreach (var p in Model.Projects)
+                {
+                    <option value="@p.Id" selected="@(Model.ProjectId == p.Id)">@p.Code — @p.Name</option>
+                }
+            </select>
+        </div>
+        <div class="filter-field">
+            <label>Направление</label>
+            <select name="direction">
+                <option value="">Все договоры</option>
+                <option value="@ContractDirection.CustomerIncoming" selected="@(Model.Direction == ContractDirection.CustomerIncoming)">@RussianLabels.ContractDirectionName(ContractDirection.CustomerIncoming)</option>
+                <option value="@ContractDirection.SupplierSubcontractorOutgoing" selected="@(Model.Direction == ContractDirection.SupplierSubcontractorOutgoing)">@RussianLabels.ContractDirectionName(ContractDirection.SupplierSubcontractorOutgoing)</option>
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-sm">Применить</button>
+            <a class="filter-reset" asp-controller="Contracts" asp-action="Index">Сбросить</a>
+            <span class="filter-count">Договоров: <b>@Model.Contracts.Count</b> из @Model.TotalContracts</span>
+        </div>
+    </form>
+
     <div class="table-wrap">
         <table>
             <thead>

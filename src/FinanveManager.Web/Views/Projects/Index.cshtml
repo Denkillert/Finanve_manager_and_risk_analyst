@@ -10,7 +10,7 @@
     var draftVersions = Model.BudgetVersions.Where(v => v.Status == BudgetVersionStatus.Draft).ToList();
 }
 
-@if (!Model.Projects.Any())
+@if (!Model.Projects.Any() && string.IsNullOrEmpty(Model.Query))
 {
     <div class="alert alert-info">
         @(roleCode == "ProjectManager"
@@ -19,6 +19,17 @@
     </div>
 }
 
+<form method="get" asp-controller="Projects" asp-action="Index" class="filter-panel">
+    <div class="filter-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" name="q" value="@Model.Query" placeholder="Шифр, проект, руководитель, объект, статья..." />
+    </div>
+    <div class="filter-actions">
+        <button type="submit" class="btn btn-sm">Применить</button>
+        <a class="filter-reset" asp-controller="Projects" asp-action="Index">Сбросить</a>
+        <span class="filter-count">Проектов: <b>@Model.Projects.Count</b> из @Model.TotalProjects</span>
+    </div>
+</form>
 <div class="card">
     <div class="card-header">
         <h3 class="card-title">@(roleCode == "ProjectManager" ? "Мои назначенные проекты и команда" : "Портфель проектов и ответственные руководители (прорабы)")</h3>

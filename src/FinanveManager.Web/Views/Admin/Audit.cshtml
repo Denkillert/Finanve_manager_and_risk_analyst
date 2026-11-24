@@ -7,7 +7,29 @@
 <div class="card">
     <div class="card-header">
         <h3 class="card-title">События безопасности и операций (@Model.AuditLogs.Count записей)</h3>
+        <span class="muted">Всего в журнале: @Model.TotalAuditLogs</span>
     </div>
+
+    <form method="get" asp-controller="Admin" asp-action="Audit" class="filter-panel">
+        <div class="filter-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" name="q" value="@Model.Query" placeholder="Пользователь, действие, объект, значение..." />
+        </div>
+        <div class="filter-field">
+            <label>С даты</label>
+            <input type="date" name="dateFrom" value="@Model.DateFrom?.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="filter-field">
+            <label>По дату</label>
+            <input type="date" name="dateTo" value="@Model.DateTo?.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-sm">Применить</button>
+            <a class="filter-reset" asp-controller="Admin" asp-action="Audit">Сбросить</a>
+            <span class="filter-count">Показано: <b>@Model.AuditLogs.Count</b> из @Model.TotalAuditLogs</span>
+        </div>
+    </form>
+
     <div class="table-wrap">
         <table>
             <thead>

@@ -36,7 +36,7 @@ public class ProjectsController : Controller
          User.FindFirstValue(ClaimTypes.Role) ?? string.Empty);
 
     [HttpGet]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index(string? q = null, CancellationToken ct = default)
     {
         var (uid, _, role) = CurrentUser();
         var allowedIds = await WebPortfolioHelper.GetVisibleProjectIdsAsync(_db, role, uid, ct);
@@ -58,6 +58,7 @@ public class ProjectsController : Controller
 
         var vm = new ProjectsBudgetsViewModel
         {
+            Query = q?.Trim(),
             Projects = await WebPortfolioHelper.BuildForecastsAsync(_db, ct, allowedIds),
             Objects = visibleObjects,
             Stages = await _db.WorkStages.Where(s => !s.IsDeleted && visibleObjIds.Contains(s.ConstructionObjectId)).ToListAsync(ct),
@@ -67,7 +68,58 @@ public class ProjectsController : Controller
             BudgetLimits = await _db.BudgetLimits.Where(l => !l.IsDeleted && visibleVersionIds.Contains(l.BudgetVersionId)).ToListAsync(ct),
             Assignments = await assignQuery.OrderByDescending(a => a.IsPrimaryManager).ThenBy(a => a.ProjectRole).ToListAsync(ct)
         };
+
+        vm.TotalProjects = vm.Projects.Count;
+        ApplyProjectFilters(vm, q?.Trim());
         return View(vm);
+    }
+
+    /// <summary>
+    /// Единый поиск по странице проектов: фильтрует витрины, версии, этапы и лимиты,
+    /// не затрагивая справочники, из которых строятся выпадающие списки форм.
+    /// </summary>
+    private static void ApplyProjectFilters(ProjectsBudgetsViewModel vm, string? term)
+    {
+        if (string.IsNullOrEmpty(term)) return;
+
+        static bool Match(string? value, string term) =>
+            !string.IsNullOrEmpty(value) && value.Contains(term, StringComparison.OrdinalIgnoreCase);
+
+        var objects = vm.Objects.ToDictionary(o => o.Id);
+        var costItems = vm.CostItems.ToDictionary(c => c.Id);
+        var versions = vm.BudgetVersions.ToDictionary(v => v.Id);
+        var projectCodes = vm.Projects.ToDictionary(p => p.Project.Id, p => p.Project.Code);
+
+        vm.Projects = vm.Projects
+            .Where(pf => Match(pf.Project.Code, term) || Match(pf.Project.Name, term)
+                || vm.Assignments.Any(a => a.ProjectId == pf.Project.Id && (Match(a.User?.FullName, term) || Match(a.ProjectRole, term))))
+            .ToList();
+
+        vm.FreeLimits = vm.FreeLimits
+            .Where(l => Match(l.ProjectCode, term) || Match(l.ProjectName, term)
+                || Match(l.ObjectName, term) || Match(l.CostItemCode, term) || Match(l.CostItemName, term))
+            .ToList();
+
+        vm.BudgetVersions = vm.BudgetVersions
+            .Where(v => Match(projectCodes.GetValueOrDefault(v.ProjectId), term)
+                || Match(v.Comment, term) || Match(RussianLabels.BudgetVersionStatusName(v.Status), term))
+            .ToList();
+
+        vm.Stages = vm.Stages
+            .Where(s => Match(objects.GetValueOrDefault(s.ConstructionObjectId)?.Name, term) || Match(s.Name, term))
+            .ToList();
+
+        vm.BudgetLimits = vm.BudgetLimits
+            .Where(l => Match(objects.GetValueOrDefault(l.ConstructionObjectId)?.Name, term)
+                || Match(costItems.GetValueOrDefault(l.CostItemId)?.Code, term)
+                || Match(costItems.GetValueOrDefault(l.CostItemId)?.Name, term)
+                || Match(versions.GetValueOrDefault(l.BudgetVersionId)?.Comment, term))
+            .ToList();
+
+        vm.Assignments = vm.Assignments
+            .Where(a => Match(projectCodes.GetValueOrDefault(a.ProjectId), term)
+                || Match(a.User?.FullName, term) || Match(a.ProjectRole, term))
+            .ToList();
     }
 
     [HttpPost]

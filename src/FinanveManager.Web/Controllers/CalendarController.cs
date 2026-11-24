@@ -21,11 +21,23 @@ public class CalendarController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index(Guid? projectId = null, int horizonDays = 90, CancellationToken ct = default)
+    public async Task<IActionResult> Index(Guid? projectId = null, int horizonDays = 90, string? q = null, CancellationToken ct = default)
     {
         int clamped = Math.Clamp(horizonDays, 5, 180);
         ViewBag.HorizonDays = clamped;
         var vm = await WebPortfolioHelper.BuildCalendarAsync(_db, projectId, clamped, ct);
+
+        var term = q?.Trim();
+        vm.Query = term;
+        vm.TotalScheduleItems = vm.ScheduleItems.Count;
+        if (!string.IsNullOrEmpty(term))
+        {
+            vm.ScheduleItems = vm.ScheduleItems
+                .Where(s => (s.Description?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false)
+                    || s.PlannedDate.ToString("dd.MM.yyyy").Contains(term, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+
         return View(vm);
     }
 

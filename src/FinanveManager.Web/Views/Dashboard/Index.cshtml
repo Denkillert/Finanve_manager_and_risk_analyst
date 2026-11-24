@@ -94,8 +94,17 @@
             </div>
         }
     </div>
+    <form class="filter-panel" onsubmit="return false">
+        <div class="filter-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" data-live-filter="#evm-table" data-live-count="#evm-count" placeholder="Код или проект — быстрый фильтр таблицы..." />
+        </div>
+        <div class="filter-actions">
+            <span class="filter-count">Показано: <b id="evm-count">@Model.Forecasts.Count</b> из @Model.Forecasts.Count</span>
+        </div>
+    </form>
     <div class="table-wrap">
-        <table>
+        <table id="evm-table">
             <thead>
                 <tr>
                     <th>Код</th>

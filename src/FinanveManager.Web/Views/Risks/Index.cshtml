@@ -8,17 +8,39 @@
 <div class="card">
     <div class="card-header">
         <h3 class="card-title">Портфельная оценка рисков (формулы 1.15–1.18, квантиль P80 = ΣEMV + 0,84·σ)</h3>
-        <form method="get" asp-controller="Risks" asp-action="Index" class="inline-form">
-            <select name="projectId" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px">
+        <a class="btn btn-success btn-sm" asp-controller="Risks" asp-action="ExportXlsx" asp-route-projectId="@Model.SelectedProjectId">Экспорт в Excel</a>
+    </div>
+
+    <form method="get" asp-controller="Risks" asp-action="Index" class="filter-panel">
+        <div class="filter-field grow">
+            <label>Проект</label>
+            <select name="projectId">
                 @foreach (var p in Model.Projects)
                 {
                     <option value="@p.Id" selected="@(p.Id == Model.SelectedProjectId)">@p.Code — @p.Name</option>
                 }
             </select>
-            <button type="submit" class="btn btn-sm">Показать проект</button>
-            <a class="btn btn-success btn-sm" asp-controller="Risks" asp-action="ExportXlsx" asp-route-projectId="@Model.SelectedProjectId">Экспорт в Excel</a>
-        </form>
-    </div>
+        </div>
+        <div class="filter-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" name="q" value="@Model.Query" placeholder="Код, событие, владелец, меры..." />
+        </div>
+        <div class="filter-field">
+            <label>Зона риска</label>
+            <select name="zone">
+                <option value="">Все зоны</option>
+                <option value="critical" selected="@(Model.ZoneFilter == "critical")">Критический (17–25)</option>
+                <option value="high" selected="@(Model.ZoneFilter == "high")">Высокий (10–16)</option>
+                <option value="moderate" selected="@(Model.ZoneFilter == "moderate")">Умеренный (5–9)</option>
+                <option value="low" selected="@(Model.ZoneFilter == "low")">Низкий (1–4)</option>
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-sm">Применить</button>
+            <a class="filter-reset" asp-controller="Risks" asp-action="Index" asp-route-projectId="@Model.SelectedProjectId">Сбросить</a>
+            <span class="filter-count">Рисков: <b>@Model.Risks.Count</b> из @Model.TotalRisks</span>
+        </div>
+    </form>
 
     <div class="kpi-grid" style="margin-bottom:0">
         <div class="kpi-card">

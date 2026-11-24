@@ -28,16 +28,41 @@ public class RisksController : Controller
          User.Identity?.Name ?? "unknown");
 
     [HttpGet]
-    public async Task<IActionResult> Index(Guid? projectId = null, CancellationToken ct = default)
+    public async Task<IActionResult> Index(Guid? projectId = null, string? q = null, string? zone = null, CancellationToken ct = default)
     {
         var projects = await _db.Projects.Where(p => !p.IsDeleted).OrderBy(p => p.Code).ToListAsync(ct);
         var selectedProject = projectId ?? projects.FirstOrDefault()?.Id ?? Guid.Empty;
 
-        var risks = await _db.Risks
+        var allRisks = await _db.Risks
             .Where(r => !r.IsDeleted && r.ProjectId == selectedProject)
             .OrderByDescending(r => r.Emv)
             .ThenByDescending(r => r.IntegralScore)
             .ToListAsync(ct);
+
+        var term = q?.Trim();
+        var risks = allRisks;
+
+        if (!string.IsNullOrEmpty(term))
+        {
+            static bool Match(string? value, string term) =>
+                !string.IsNullOrEmpty(value) && value.Contains(term, StringComparison.OrdinalIgnoreCase);
+
+            risks = risks.Where(r =>
+                Match(r.Code, term) || Match(r.Event, term) || Match(r.OwnerRole, term)
+                || Match(r.Cause, term) || Match(r.Mitigation, term) || Match(r.EarlyIndicator, term)).ToList();
+        }
+
+        if (!string.IsNullOrWhiteSpace(zone))
+        {
+            risks = zone.ToLowerInvariant() switch
+            {
+                "critical" => risks.Where(r => r.IntegralScore >= 17).ToList(),
+                "high" => risks.Where(r => r.IntegralScore is >= 10 and < 17).ToList(),
+                "moderate" => risks.Where(r => r.IntegralScore is >= 5 and < 10).ToList(),
+                "low" => risks.Where(r => r.IntegralScore < 5).ToList(),
+                _ => risks
+            };
+        }
 
         var summary = await _riskService.CalculateReserveP80Async(selectedProject, ct);
         var sensitivity = RiskCalculator.CalculateEacSensitivity();
@@ -45,9 +70,12 @@ public class RisksController : Controller
         return View(new RisksViewModel
         {
             SelectedProjectId = selectedProject,
+            Query = term,
+            ZoneFilter = zone,
+            TotalRisks = allRisks.Count,
             Projects = projects,
             Risks = risks,
-            Matrix = RiskCalculator.BuildRiskMatrix(risks),
+            Matrix = RiskCalculator.BuildRiskMatrix(allRisks),
             Summary = summary,
             Sensitivity = sensitivity
         });

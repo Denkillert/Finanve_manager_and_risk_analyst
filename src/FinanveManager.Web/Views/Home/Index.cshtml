@@ -27,9 +27,18 @@
     </div>
 </div>
 
+<form class="filter-panel" onsubmit="return false">
+    <div class="filter-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" data-live-filter="#hub-tiles" data-live-count="#hub-count" placeholder="Найти раздел: заявки, бюджеты, риски, отчёты..." />
+    </div>
+    <div class="filter-actions">
+        <span class="filter-count">Разделов: <b id="hub-count">@Model.Tiles.Count</b> из @Model.Tiles.Count</span>
+    </div>
+</form>
+
 @if (Model.Attention.Any())
-{
-    <div class="attn">
+{    <div class="attn">
         <span class="attn-title">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
             Требует внимания
@@ -44,7 +53,7 @@
     </div>
 }
 
-<div class="tiles @(Model.Tiles.Count <= 6 ? "tiles-6" : "")">
+<div class="tiles @(Model.Tiles.Count <= 6 ? "tiles-6" : "")" id="hub-tiles">
     @foreach (var tile in Model.Tiles)
     {
         var accentFg = tile.Accent switch
@@ -59,7 +68,7 @@
             "violet" => "#eef0fa",
             _ => "#e6f5f1"
         };
-        <a class="tile" asp-controller="@tile.Controller" asp-action="@tile.Action"
+        <a class="tile" data-live-item asp-controller="@tile.Controller" asp-action="@tile.Action"
            style="--tile-accent:@accentFg;--tile-soft:@accentSoft">
             <div class="tile-top">
                 <span class="tile-icon">@Html.Raw(SectionIcons.Svg(tile.Section))</span>

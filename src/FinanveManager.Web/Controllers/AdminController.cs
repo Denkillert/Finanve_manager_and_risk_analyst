@@ -26,12 +26,38 @@ public class AdminController : Controller
          User.Identity?.Name ?? "unknown");
 
     [HttpGet]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index(
+        string? q = null,
+        Guid? roleId = null,
+        string? active = null,
+        CancellationToken ct = default)
     {
+        var usersQuery = _db.Users.Include(u => u.Role).Where(u => !u.IsDeleted);
+        var totalUsers = await usersQuery.CountAsync(ct);
+
+        if (roleId.HasValue)
+            usersQuery = usersQuery.Where(u => u.RoleId == roleId.Value);
+
+        if (string.Equals(active, "active", StringComparison.OrdinalIgnoreCase))
+            usersQuery = usersQuery.Where(u => u.IsActive);
+        else if (string.Equals(active, "disabled", StringComparison.OrdinalIgnoreCase))
+            usersQuery = usersQuery.Where(u => !u.IsActive);
+
+        var term = q?.Trim();
+        if (!string.IsNullOrEmpty(term))
+        {
+            usersQuery = usersQuery.Where(u =>
+                u.Login.Contains(term) || u.FullName.Contains(term) || u.Email.Contains(term));
+        }
+
         var vm = new AdminViewModel
         {
+            Query = term,
+            RoleId = roleId,
+            ActiveFilter = active,
+            TotalUsers = totalUsers,
             Roles = await _db.Roles.Where(r => !r.IsDeleted).OrderBy(r => r.Code).ToListAsync(ct),
-            Users = await _db.Users.Include(u => u.Role).Where(u => !u.IsDeleted).OrderBy(u => u.Login).ToListAsync(ct),
+            Users = await usersQuery.OrderBy(u => u.Login).ToListAsync(ct),
             NormRules = await _db.NormRules.Where(n => !n.IsDeleted).OrderBy(n => n.Code).ToListAsync(ct),
             CurrencyRates = await _db.CurrencyRates.Where(c => !c.IsDeleted).OrderBy(c => c.Currency).ToListAsync(ct)
         };
@@ -39,11 +65,35 @@ public class AdminController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Audit(CancellationToken ct)
+    public async Task<IActionResult> Audit(string? q = null, DateTime? dateFrom = null, DateTime? dateTo = null, CancellationToken ct = default)
     {
+        var logsQuery = _db.AuditLogs.AsQueryable();
+        var totalLogs = await logsQuery.CountAsync(ct);
+
+        if (dateFrom.HasValue)
+            logsQuery = logsQuery.Where(a => a.Timestamp >= dateFrom.Value.Date);
+
+        if (dateTo.HasValue)
+            logsQuery = logsQuery.Where(a => a.Timestamp < dateTo.Value.Date.AddDays(1));
+
+        var term = q?.Trim();
+        if (!string.IsNullOrEmpty(term))
+        {
+            logsQuery = logsQuery.Where(a =>
+                a.UserLogin.Contains(term) || a.Action.Contains(term) || a.ObjectName.Contains(term)
+                || a.ObjectId.Contains(term)
+                || (a.Details != null && a.Details.Contains(term))
+                || (a.OldValue != null && a.OldValue.Contains(term))
+                || (a.NewValue != null && a.NewValue.Contains(term)));
+        }
+
         var vm = new AdminViewModel
         {
-            AuditLogs = await _db.AuditLogs.OrderByDescending(a => a.Timestamp).Take(200).ToListAsync(ct)
+            Query = term,
+            DateFrom = dateFrom,
+            DateTo = dateTo,
+            TotalAuditLogs = totalLogs,
+            AuditLogs = await logsQuery.OrderByDescending(a => a.Timestamp).Take(200).ToListAsync(ct)
         };
         return View(vm);
     }

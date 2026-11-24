@@ -2415,3 +2415,164 @@ textarea {
     scroll-behavior: auto !important;
   }
 }
+
+/* ==========================================================================
+   Панели поиска и фильтров: единый вид во всех разделах.
+   ========================================================================== */
+
+.filter-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+  padding: 14px 16px;
+  margin: 0 0 16px;
+  border: 1px solid rgba(216, 236, 229, 0.95);
+  border-radius: var(--radius);
+  background:
+    linear-gradient(118deg, rgba(230, 245, 241, 0.62), rgba(255, 255, 255, 0.94) 58%),
+    var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.filter-panel.card-header {
+  margin-bottom: 14px;
+}
+
+/* Поиск с иконкой */
+.filter-search {
+  position: relative;
+  flex: 1 1 280px;
+  min-width: 220px;
+}
+
+.filter-search svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  color: var(--muted-2);
+  pointer-events: none;
+}
+
+.filter-search input,
+.filter-panel input[type="search"] {
+  width: 100%;
+  height: 40px;
+  padding: 9px 12px 9px 36px;
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  background: #fdfefd;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--text);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.filter-search input:hover { border-color: #b7c9c2; }
+
+.filter-search input:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: #fff;
+  box-shadow: var(--ring);
+}
+
+.filter-search input::placeholder { color: #9aaba5; }
+
+/* Поля панели */
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 128px;
+}
+
+.filter-field.grow { flex: 1 1 200px; }
+
+.filter-field > label {
+  font-size: 10.6px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.filter-field select,
+.filter-field input {
+  width: auto;
+  height: 40px;
+  min-width: 128px;
+  padding: 8px 11px;
+  border-radius: 11px;
+  font-size: 12.6px;
+}
+
+.filter-field select { cursor: pointer; }
+
+/* Действия и счётчик */
+.filter-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+  padding-bottom: 1px;
+}
+
+.filter-actions .btn { height: 40px; }
+
+.filter-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid var(--border);
+  font-size: 11.4px;
+  font-weight: 650;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.filter-count b { color: var(--accent-dark); font-weight: 780; }
+
+.filter-reset {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--muted);
+  text-decoration: none;
+  padding: 0 4px;
+}
+
+.filter-reset:hover { color: var(--accent-dark); }
+
+/* Скрытие отфильтрованных строк и плиток должно побеждать display:flex. */
+.filter-panel ~ * [hidden],
+[data-live-item][hidden] { display: none !important; }
+
+/* Компактный вариант для узких шапок карточек */
+.card-header .filter-panel {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+@media (max-width: 720px) {
+  .filter-panel { padding: 12px; }
+  .filter-search,
+  .filter-field,
+  .filter-field select {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
+  .filter-actions { margin-left: 0; width: 100%; }
+}
+

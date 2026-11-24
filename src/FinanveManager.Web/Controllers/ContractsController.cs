@@ -38,18 +38,45 @@ public class ContractsController : Controller
          User.Identity?.Name ?? "unknown");
 
     [HttpGet]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index(
+        string? q = null,
+        Guid? projectId = null,
+        ContractDirection? direction = null,
+        CancellationToken ct = default)
     {
+        var term = q?.Trim();
+
+        var contractsQuery = _db.Contracts
+            .Include(c => c.Supplements)
+            .Include(c => c.Obligations)
+            .Include(c => c.Advances)
+            .Where(c => !c.IsDeleted);
+
+        var totalContracts = await contractsQuery.CountAsync(ct);
+
+        if (projectId.HasValue)
+            contractsQuery = contractsQuery.Where(c => c.ProjectId == projectId.Value);
+
+        if (direction.HasValue)
+            contractsQuery = contractsQuery.Where(c => c.Direction == direction.Value);
+
+        if (!string.IsNullOrEmpty(term))
+        {
+            contractsQuery = contractsQuery.Where(c =>
+                c.Number.Contains(term) ||
+                c.Counterparty.Contains(term) ||
+                c.CounterpartyUnp.Contains(term) ||
+                (c.SpecificationNotes != null && c.SpecificationNotes.Contains(term)));
+        }
+
         var vm = new ContractsViewModel
         {
+            Query = term,
+            ProjectId = projectId,
+            Direction = direction,
+            TotalContracts = totalContracts,
             Projects = await _db.Projects.Where(p => !p.IsDeleted).OrderBy(p => p.Code).ToListAsync(ct),
-            Contracts = await _db.Contracts
-                .Include(c => c.Supplements)
-                .Include(c => c.Obligations)
-                .Include(c => c.Advances)
-                .Where(c => !c.IsDeleted)
-                .OrderBy(c => c.Number)
-                .ToListAsync(ct),
+            Contracts = await contractsQuery.OrderBy(c => c.Number).ToListAsync(ct),
             Advances = await _db.Advances.Include(a => a.Contract).Where(a => !a.IsDeleted).OrderBy(a => a.DueDate).ToListAsync(ct),
             MaterialRequests = await _db.MaterialRequests
                 .Include(r => r.Project)

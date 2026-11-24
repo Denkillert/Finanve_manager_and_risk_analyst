@@ -56,6 +56,9 @@ public class DashboardViewModel
 
 public class ProjectsBudgetsViewModel
 {
+    /// <summary>Поисковый запрос по портфелю: шифр, проект, руководитель, объект, статья.</summary>
+    public string? Query { get; set; }
+    public int TotalProjects { get; set; }
     public List<ProjectForecastItem> Projects { get; set; } = new();
     public List<ConstructionObject> Objects { get; set; } = new();
     public List<WorkStage> Stages { get; set; } = new();
@@ -69,6 +72,12 @@ public class ProjectsBudgetsViewModel
 public class PaymentRequestsViewModel
 {
     public string? StatusFilter { get; set; }
+    public string? Query { get; set; }
+    public Guid? ProjectId { get; set; }
+    public DateTime? DateFrom { get; set; }
+    public DateTime? DateTo { get; set; }
+    /// <summary>Всего заявок в доступном портфеле до применения фильтров.</summary>
+    public int TotalCount { get; set; }
     public List<PaymentRequest> Requests { get; set; } = new();
     public List<Project> Projects { get; set; } = new();
     public List<ConstructionObject> Objects { get; set; } = new();
@@ -90,6 +99,8 @@ public class SiteActsViewModel
 public class CalendarViewModel
 {
     public Guid? SelectedProjectId { get; set; }
+    public string? Query { get; set; }
+    public int TotalScheduleItems { get; set; }
     public List<Project> Projects { get; set; } = new();
     public decimal InitialCash { get; set; }
     public decimal MinCashBalance { get; set; }
@@ -110,7 +121,13 @@ public class RequestEditViewModel
 }
 
 public class ContractsViewModel
-{    public List<Project> Projects { get; set; } = new();
+{
+    public string? Query { get; set; }
+    public Guid? ProjectId { get; set; }
+    public ContractDirection? Direction { get; set; }
+    public int TotalContracts { get; set; }
+
+    public List<Project> Projects { get; set; } = new();
     public List<Contract> Contracts { get; set; } = new();
     public List<Advance> Advances { get; set; } = new();
     public List<MaterialRequest> MaterialRequests { get; set; } = new();
@@ -121,6 +138,10 @@ public class ContractsViewModel
 public class RisksViewModel
 {
     public Guid SelectedProjectId { get; set; }
+    public string? Query { get; set; }
+    /// <summary>low | moderate | high | critical.</summary>
+    public string? ZoneFilter { get; set; }
+    public int TotalRisks { get; set; }
     public List<Project> Projects { get; set; } = new();
     public List<Risk> Risks { get; set; } = new();
     public List<RiskMatrixCell> Matrix { get; set; } = new();
@@ -133,12 +154,22 @@ public class ReportGridModel
     public string ReportType { get; set; } = "budget-plan-fact";
     public string Title { get; set; } = string.Empty;
     public string Subtitle { get; set; } = string.Empty;
+    public string? Query { get; set; }
+    public int TotalRows { get; set; }
     public List<string> Headers { get; set; } = new();
     public List<List<string>> Rows { get; set; } = new();
 }
 
 public class AdminViewModel
 {
+    public string? Query { get; set; }
+    public Guid? RoleId { get; set; }
+    /// <summary>all | active | disabled.</summary>
+    public string? ActiveFilter { get; set; }
+    public DateTime? DateFrom { get; set; }
+    public DateTime? DateTo { get; set; }
+    public int TotalUsers { get; set; }
+    public int TotalAuditLogs { get; set; }
     public List<Role> Roles { get; set; } = new();
     public List<User> Users { get; set; } = new();
     public List<NormRule> NormRules { get; set; } = new();

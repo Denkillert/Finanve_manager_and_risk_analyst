@@ -166,6 +166,29 @@
                                 Style="{StaticResource SecondaryButton}"
                                 Padding="12,6" FontSize="12"/>
                     </StackPanel>
+
+                    <!-- Единый поиск по открытому разделу: фильтрует таблицы, не меняя данные. -->
+                    <Border DockPanel.Dock="Left" VerticalAlignment="Center" Margin="12,0,8,0"
+                            Background="#FAFCFB" BorderBrush="#E2EAE7" BorderThickness="1" CornerRadius="12" Padding="9,1"
+                            Visibility="{Binding IsHubVisible, Converter={StaticResource InverseBoolToVis}}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                       Foreground="#94A19E" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBox Text="{Binding SectionSearch, UpdateSourceTrigger=PropertyChanged}"
+                                     Width="200" BorderThickness="0" Background="Transparent"
+                                     FontSize="12" Padding="0,6" VerticalContentAlignment="Center"
+                                     ToolTip="{Binding SectionSearchPlaceholder}"/>
+                            <TextBlock Text="{Binding SectionSearchSummary}" FontSize="10.6"
+                                       Foreground="#0A5F4F" FontWeight="SemiBold" VerticalAlignment="Center"
+                                       Margin="8,0,4,0"
+                                       Visibility="{Binding HasSectionSearch, Converter={StaticResource BoolToVis}}"/>
+                            <Button Content="✕" Command="{Binding ClearSectionSearchCommand}"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Padding="7,2" FontSize="10.5" VerticalAlignment="Center"
+                                    ToolTip="Очистить поиск"
+                                    Visibility="{Binding HasSectionSearch, Converter={StaticResource BoolToVis}}"/>
+                        </StackPanel>
+                    </Border>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                         <Border Background="#E6F5F1" CornerRadius="999" Padding="10,5" Margin="0,0,8,0" VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal">

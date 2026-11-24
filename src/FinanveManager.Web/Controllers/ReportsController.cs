@@ -53,9 +53,21 @@ public class ReportsController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index(string? reportType = null, CancellationToken ct = default)
+    public async Task<IActionResult> Index(string? reportType = null, string? q = null, CancellationToken ct = default)
     {
         var model = await WebPortfolioHelper.BuildReportAsync(_db, _budgetService, NormalizeReportForRole(reportType), ct);
+        model.Query = q?.Trim();
+        model.TotalRows = model.Rows.Count;
+
+        var term = model.Query;
+        if (!string.IsNullOrEmpty(term))
+        {
+            model.Rows = model.Rows
+                .Where(row => row.Any(cell => !string.IsNullOrEmpty(cell)
+                    && cell.Contains(term, StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+        }
+
         return View(model);
     }
 

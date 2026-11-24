@@ -9,22 +9,36 @@
 <div class="card">
     <div class="card-header">
         <h3 class="card-title">Параметры прогноза (формулы 1.8–1.9: C(t) = C(t−1) + P(t) − V(t), Разрыв = max(0, Cmin − C(t)))</h3>
-        <form method="get" asp-controller="Calendar" asp-action="Index" class="inline-form">
-            <select name="projectId" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px">
+    </div>
+
+    <form method="get" asp-controller="Calendar" asp-action="Index" class="filter-panel">
+        <div class="filter-field grow">
+            <label>Проект</label>
+            <select name="projectId">
                 <option value="" selected="@(!Model.SelectedProjectId.HasValue)">Все проекты (портфель)</option>
                 @foreach (var p in Model.Projects)
                 {
                     <option value="@p.Id" selected="@(Model.SelectedProjectId == p.Id)">@p.Code — @p.Name</option>
                 }
             </select>
-            <select name="horizonDays" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px">
+        </div>
+        <div class="filter-field">
+            <label>Горизонт</label>
+            <select name="horizonDays">
                 <option value="5" selected="@(horizonDays == 5)">5 дней (табл. 1.5)</option>
                 <option value="30" selected="@(horizonDays == 30)">30 дней</option>
                 <option value="90" selected="@(horizonDays == 90)">90 дней (Т-12)</option>
             </select>
+        </div>
+        <div class="filter-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" name="q" value="@Model.Query" placeholder="Поиск плановых позиций графика..." />
+        </div>
+        <div class="filter-actions">
             <button type="submit" class="btn btn-sm">Обновить расчёт</button>
-        </form>
-    </div>
+            <a class="filter-reset" asp-controller="Calendar" asp-action="Index" asp-route-projectId="@Model.SelectedProjectId" asp-route-horizonDays="@horizonDays">Сбросить поиск</a>
+        </div>
+    </form>
 
     <div class="kpi-grid" style="margin-bottom:0">
         <div class="kpi-card">
@@ -205,6 +219,7 @@
     <div class="card">
         <div class="card-header">
             <h3 class="card-title">Плановые позиции договоров (перенос даты платежа)</h3>
+            <span class="muted">Показано: <strong>@Model.ScheduleItems.Count</strong> из @Model.TotalScheduleItems</span>
         </div>
         <div class="table-wrap">
             <table>

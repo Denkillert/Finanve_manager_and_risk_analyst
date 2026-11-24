@@ -42,7 +42,14 @@ public class RequestsController : Controller
 
     [HttpGet]
     [Authorize(Roles = "CEO,FinancialManager,Accountant,ProcurementSpecialist,ProjectManager")]
-    public async Task<IActionResult> Index(string? status = null, Guid? editMaterial = null, CancellationToken ct = default)
+    public async Task<IActionResult> Index(
+        string? status = null,
+        string? q = null,
+        Guid? projectId = null,
+        DateTime? dateFrom = null,
+        DateTime? dateTo = null,
+        Guid? editMaterial = null,
+        CancellationToken ct = default)
     {
         var (uid, _) = CurrentUser();
         var role = User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
@@ -56,8 +63,29 @@ public class RequestsController : Controller
         if (allowedIds != null)
             query = query.Where(r => allowedIds.Contains(r.ProjectId));
 
+        var totalCount = await query.CountAsync(ct);
+
+        if (projectId.HasValue)
+            query = query.Where(r => r.ProjectId == projectId.Value);
+
         if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<RequestStatus>(status, true, out var parsed))
             query = query.Where(r => r.Status == parsed);
+
+        var term = q?.Trim();
+        if (!string.IsNullOrEmpty(term))
+        {
+            query = query.Where(r =>
+                r.Number.Contains(term) ||
+                (r.Purpose != null && r.Purpose.Contains(term)) ||
+                (r.Contract != null && (r.Contract.Number.Contains(term) || r.Contract.Counterparty.Contains(term))) ||
+                (r.CostItem != null && (r.CostItem.Code.Contains(term) || r.CostItem.Name.Contains(term))));
+        }
+
+        if (dateFrom.HasValue)
+            query = query.Where(r => r.PlannedPaymentDate >= dateFrom.Value.Date);
+
+        if (dateTo.HasValue)
+            query = query.Where(r => r.PlannedPaymentDate <= dateTo.Value.Date);
 
         var projQuery = _db.Projects.Where(p => !p.IsDeleted);
         var objQuery = _db.ConstructionObjects.Where(o => !o.IsDeleted);
@@ -83,6 +111,11 @@ public class RequestsController : Controller
         var vm = new PaymentRequestsViewModel
         {
             StatusFilter = status,
+            Query = term,
+            ProjectId = projectId,
+            DateFrom = dateFrom,
+            DateTo = dateTo,
+            TotalCount = totalCount,
             Requests = await query.OrderByDescending(r => r.CreatedAt).ToListAsync(ct),
             Projects = await projQuery.OrderBy(p => p.Code).ToListAsync(ct),
             Objects = await objQuery.ToListAsync(ct),

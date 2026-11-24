@@ -90,6 +90,9 @@ public class PaymentRequestsViewModel
 
 public class SiteActsViewModel
 {
+    public string? Query { get; set; }
+    public Guid? ProjectId { get; set; }
+    public int TotalActs { get; set; }
     public List<ConstructionObject> Objects { get; set; } = new();
     public List<WorkStage> Stages { get; set; } = new();
     public List<Contract> Contracts { get; set; } = new();

@@ -249,8 +249,17 @@
                 <p class="muted card-hint">Снабженец регистрирует, кто что поставляет и по каким ценам. При согласовании заявки выбирается предложение с наиболее выгодной ценой.</p>
             </div>
         </div>
+        <form class="filter-panel" onsubmit="return false">
+            <div class="filter-search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input type="search" data-live-filter="#suppliers-table" data-live-count="#suppliers-count" placeholder="Поставщик, УНП, материал, цена..." />
+            </div>
+            <div class="filter-actions">
+                <span class="filter-count">Поставщиков: <b id="suppliers-count">@Model.Suppliers.Count</b> из @Model.Suppliers.Count</span>
+            </div>
+        </form>
         <div class="table-wrap">
-            <table>
+            <table id="suppliers-table">
                 <thead>
                     <tr>
                         <th>Поставщик</th>
@@ -421,8 +430,17 @@
         <h3 class="card-title">Контроль выданных авансов</h3>
         <span class="muted">Aост = A − Aисп, Kисп = Aисп / A × 100 %</span>
     </div>
+    <form class="filter-panel" onsubmit="return false">
+        <div class="filter-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" data-live-filter="#advances-table" data-live-count="#advances-count" placeholder="Договор, источник, срок..." />
+        </div>
+        <div class="filter-actions">
+            <span class="filter-count">Авансов: <b id="advances-count">@Model.Advances.Count</b> из @Model.Advances.Count</span>
+        </div>
+    </form>
     <div class="table-wrap">
-        <table>
+        <table id="advances-table">
             <thead>
                 <tr>
                     <th>Договор</th>

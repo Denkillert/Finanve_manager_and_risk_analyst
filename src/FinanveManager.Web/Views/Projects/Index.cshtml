@@ -204,8 +204,17 @@
         <div class="card-header">
             <h3 class="card-title">Этапы работ (PV / EV / AC по объектам)</h3>
         </div>
+        <form class="filter-panel" onsubmit="return false">
+            <div class="filter-search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input type="search" data-live-filter="#project-stages-table" data-live-count="#project-stages-count" placeholder="Объект или этап..." />
+            </div>
+            <div class="filter-actions">
+                <span class="filter-count">Этапов: <b id="project-stages-count">@Model.Stages.Count</b> из @Model.Stages.Count</span>
+            </div>
+        </form>
         <div class="table-wrap">
-            <table>
+            <table id="project-stages-table">
                 <thead>
                     <tr>
                         <th>Объект</th>
@@ -277,8 +286,17 @@
             </div>
         </form>
     }
+    <form class="filter-panel" onsubmit="return false">
+        <div class="filter-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" data-live-filter="#budget-limits-table" data-live-count="#budget-limits-count" placeholder="Версия, объект, статья..." />
+        </div>
+        <div class="filter-actions">
+            <span class="filter-count">Лимитов: <b id="budget-limits-count">@Model.BudgetLimits.Count</b> из @Model.BudgetLimits.Count</span>
+        </div>
+    </form>
     <div class="table-wrap">
-        <table>
+        <table id="budget-limits-table">
             <thead>
                 <tr>
                     <th>Версия</th>
@@ -327,8 +345,17 @@ else
     <div class="card-header">
         <h3 class="card-title">Этапы работ по назначенным проектам (PV / EV / AC)</h3>
     </div>
+    <form class="filter-panel" onsubmit="return false">
+        <div class="filter-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" data-live-filter="#project-stages-table" data-live-count="#project-stages-count" placeholder="Объект или этап..." />
+        </div>
+        <div class="filter-actions">
+            <span class="filter-count">Этапов: <b id="project-stages-count">@Model.Stages.Count</b> из @Model.Stages.Count</span>
+        </div>
+    </form>
     <div class="table-wrap">
-        <table>
+        <table id="project-stages-table">
             <thead>
                 <tr>
                     <th>Объект</th>

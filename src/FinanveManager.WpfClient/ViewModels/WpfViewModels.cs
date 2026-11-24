@@ -320,7 +320,11 @@ public sealed class MainViewModel : ViewModelBase
             if (item != null) await SelectSectionAsync(item.Section);
         });
         RefreshCommand = new RelayCommand(async () => await LoadAllAsync());
-        GoHomeCommand = new RelayCommand(() => IsHubVisible = true);
+        GoHomeCommand = new RelayCommand(() =>
+        {
+            SectionSearch = string.Empty;
+            IsHubVisible = true;
+        });
         ClearSectionSearchCommand = new RelayCommand(() => SectionSearch = string.Empty);
 
         // Budgets & CEO Project Management
@@ -1171,6 +1175,7 @@ public sealed class MainViewModel : ViewModelBase
     public async Task SelectSectionAsync(AppSection section)
     {
         if (!_allowedSections.Contains(section)) return;
+        if (SelectedSection != section) SectionSearch = string.Empty;
         IsHubVisible = false;
         foreach (var item in NavigationItems)
             item.IsSelected = item.Section == section;

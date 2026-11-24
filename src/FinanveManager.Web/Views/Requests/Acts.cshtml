@@ -113,7 +113,31 @@
 <div class="card">
     <div class="card-header">
         <h3 class="card-title">Зарегистрированные акты С-2 и справки С-3</h3>
+        <span class="muted">Найдено: <strong>@Model.Acts.Count</strong> из @Model.TotalActs</span>
     </div>
+
+    <form method="get" asp-controller="Requests" asp-action="Acts" class="filter-panel">
+        <div class="filter-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" name="q" value="@Model.Query" placeholder="Номер акта или описание работ..." />
+        </div>
+        <div class="filter-field">
+            <label>Проект</label>
+            <select name="projectId">
+                <option value="">Все проекты</option>
+                @foreach (var group in Model.Objects.Where(o => o.Project != null).GroupBy(o => new { o.ProjectId, o.Project!.Code, o.Project.Name }))
+                {
+                    <option value="@group.Key.ProjectId" selected="@(Model.ProjectId == group.Key.ProjectId)">@group.Key.Code — @group.Key.Name</option>
+                }
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-sm">Применить</button>
+            <a class="filter-reset" asp-controller="Requests" asp-action="Acts">Сбросить</a>
+            <span class="filter-count">Актов: <b>@Model.Acts.Count</b> из @Model.TotalActs</span>
+        </div>
+    </form>
+
     <div class="table-wrap">
         <table>
             <thead>

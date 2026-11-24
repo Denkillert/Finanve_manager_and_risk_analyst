@@ -142,13 +142,13 @@ public class RequestsController : Controller
 
     [HttpGet]
     [Authorize(Roles = "ProjectManager,Accountant,ProcurementSpecialist")]
-    public async Task<IActionResult> Acts(CancellationToken ct = default)
+    public async Task<IActionResult> Acts(string? q = null, Guid? projectId = null, CancellationToken ct = default)
     {
         var (uid, _) = CurrentUser();
         var role = User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
         var allowedIds = await WebPortfolioHelper.GetVisibleProjectIdsAsync(_db, role, uid, ct);
 
-        var objQuery = _db.ConstructionObjects.Where(o => !o.IsDeleted);
+        var objQuery = _db.ConstructionObjects.Include(o => o.Project).Where(o => !o.IsDeleted);
         var conQuery = _db.Contracts.Where(c => !c.IsDeleted && c.Direction == ContractDirection.SupplierSubcontractorOutgoing);
         if (allowedIds != null)
         {
@@ -159,16 +159,35 @@ public class RequestsController : Controller
         var objs = await objQuery.ToListAsync(ct);
         var objIds = objs.Select(o => o.Id).ToHashSet();
 
+        var actsQuery = _db.Documents
+            .Where(d => !d.IsDeleted && (d.Type == DocumentType.ActS2 || d.Type == DocumentType.CertificateS3)
+                        && (allowedIds == null || (d.ConstructionObjectId.HasValue && objIds.Contains(d.ConstructionObjectId.Value))));
+
+        var totalActs = await actsQuery.CountAsync(ct);
+
+        if (projectId.HasValue)
+        {
+            var projectObjIds = objs.Where(o => o.ProjectId == projectId.Value).Select(o => o.Id).ToHashSet();
+            actsQuery = actsQuery.Where(d => d.ConstructionObjectId.HasValue && projectObjIds.Contains(d.ConstructionObjectId.Value));
+        }
+
+        var term = q?.Trim();
+        if (!string.IsNullOrEmpty(term))
+        {
+            actsQuery = actsQuery.Where(d =>
+                d.Number.Contains(term)
+                || (d.ActWorkDescription != null && d.ActWorkDescription.Contains(term)));
+        }
+
         var vm = new SiteActsViewModel
         {
+            Query = term,
+            ProjectId = projectId,
+            TotalActs = totalActs,
             Objects = objs,
             Stages = await _db.WorkStages.Where(s => !s.IsDeleted && objIds.Contains(s.ConstructionObjectId)).ToListAsync(ct),
             Contracts = await conQuery.ToListAsync(ct),
-            Acts = await _db.Documents
-                .Where(d => !d.IsDeleted && (d.Type == DocumentType.ActS2 || d.Type == DocumentType.CertificateS3)
-                            && (allowedIds == null || (d.ConstructionObjectId.HasValue && objIds.Contains(d.ConstructionObjectId.Value))))
-                .OrderByDescending(d => d.Date)
-                .ToListAsync(ct)
+            Acts = await actsQuery.OrderByDescending(d => d.Date).ToListAsync(ct)
         };
         return View(vm);
     }

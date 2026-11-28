@@ -375,6 +375,56 @@ code {
   box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.18);
 }
 
+/* Переключатель языка RU / BY */
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: #f2f7f5;
+  border: 1px solid #dbe7e3;
+}
+
+.lang-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  padding: 4px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #6a7b76;
+  text-decoration: none;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.lang-link:hover { color: var(--accent-dark); }
+
+.lang-link.on {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(14, 124, 102, 0.25);
+}
+
+.login-lang {
+  position: fixed;
+  top: 18px;
+  right: 20px;
+  z-index: 5;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(6px);
+}
+
+.login-lang .lang-link { color: rgba(255, 255, 255, 0.78); }
+.login-lang .lang-link.on { background: #fff; color: #0e7c66; }
+
+
 .content {
   width: 100%;
   max-width: 1500px;

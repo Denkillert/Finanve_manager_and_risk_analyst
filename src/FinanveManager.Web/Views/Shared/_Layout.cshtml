@@ -16,9 +16,12 @@
     if (string.IsNullOrWhiteSpace(initials)) { initials = "СФ"; }
     var bellTarget = sections.FirstOrDefault(s => s.Section == AppSection.Dashboard)
                      ?? sections.FirstOrDefault();
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    var langRuUrl = Url.Action("Set", "Language", new { lang = "ru", returnUrl });
+    var langByUrl = Url.Action("Set", "Language", new { lang = "be", returnUrl });
 }
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="@(Loc.IsBy ? "be" : "ru")">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -69,6 +72,10 @@
         }
 
         <div class="bar-right">
+            <div class="lang-switch" role="group" aria-label="Язык интерфейса">
+                <a class="lang-link @(Loc.IsBy ? "" : "on")" href="@langRuUrl" title="Русский язык">RU</a>
+                <a class="lang-link @(Loc.IsBy ? "on" : "")" href="@langByUrl" title="Беларуская мова">BY</a>
+            </div>
             <span class="role-chip"><span class="status-dot"></span>@roleName</span>
             @if (bellTarget is not null)
             {

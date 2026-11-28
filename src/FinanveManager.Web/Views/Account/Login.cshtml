@@ -3,7 +3,7 @@
     Layout = null;
 }
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="@(Loc.IsBy ? "be" : "ru")">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -13,6 +13,13 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body class="login-page">
+@{
+    var loginReturnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+<div class="login-lang" role="group" aria-label="Язык интерфейса">
+    <a class="lang-link @(Loc.IsBy ? "" : "on")" href="@Url.Action("Set", "Language", new { lang = "ru", returnUrl = loginReturnUrl })" title="Русский язык">RU</a>
+    <a class="lang-link @(Loc.IsBy ? "on" : "")" href="@Url.Action("Set", "Language", new { lang = "be", returnUrl = loginReturnUrl })" title="Беларуская мова">BY</a>
+</div>
 <main class="login-shell">
     <section class="login-brand">
         <div class="login-logo">

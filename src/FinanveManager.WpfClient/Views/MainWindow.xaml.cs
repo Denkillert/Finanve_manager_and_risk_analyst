@@ -7,8 +7,10 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using FinanveManager.Data.Localization;
 using FinanveManager.Data.Persistence;
 using FinanveManager.Data.Services;
+using FinanveManager.WpfClient.Localization;
 using FinanveManager.WpfClient.ViewModels;
 using Microsoft.Win32;
 
@@ -17,6 +19,7 @@ namespace FinanveManager.WpfClient.Views;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel _vm;
+    private readonly HashSet<ComboBox> _hookedCombos = new();
 
     public bool LogoutRequested { get; private set; }
 
@@ -26,13 +29,60 @@ public partial class MainWindow : Window
         _vm = new MainViewModel(dbFactory, session);
         DataContext = _vm;
         Title = $"ОАО «МАПИД» — {session.FullName} ({session.RoleName})";
+        LanguageCombo.SelectedIndex = Loc.IsBy ? 1 : 0;
         _vm.PropertyChanged += ViewModel_OnPropertyChanged;
+        Closed += (_, _) => _vm.DetachLocalization();
         Loaded += async (_, _) =>
         {
+            LocalizationManager.RefreshAll();
             await _vm.LoadAllAsync();
             SyncReportHeaders();
+            LocalizationManager.RefreshAll();
+            HookComboBoxes(this);
             AnimateHub();
         };
+    }
+
+    private void LanguageCombo_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || LanguageCombo.SelectedItem is not ComboBoxItem item)
+        {
+            return;
+        }
+
+        LocalizationManager.SetLanguage(Loc.Parse(item.Tag as string));
+        SyncReportHeaders();
+    }
+
+    /// <summary>Переводит элементы выпадающего списка: они создаются в отдельном popup вне дерева окна.</summary>
+    private void ComboBox_OnDropDownOpened(object? sender, EventArgs e)
+    {
+        if (sender is not ComboBox combo)
+        {
+            return;
+        }
+
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (combo.Template.FindName("PART_Popup", combo) is System.Windows.Controls.Primitives.Popup { Child: not null } popup)
+            {
+                WpfLocalizer.Apply(popup.Child);
+            }
+        }), DispatcherPriority.Loaded);
+    }
+
+    private void HookComboBoxes(DependencyObject root)
+    {
+        if (root is ComboBox combo && _hookedCombos.Add(combo))
+        {
+            combo.DropDownOpened += ComboBox_OnDropDownOpened;
+        }
+
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            HookComboBoxes(VisualTreeHelper.GetChild(root, i));
+        }
     }
 
     private void ViewModel_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -194,7 +244,7 @@ public partial class MainWindow : Window
     {
         var dialog = new SaveFileDialog
         {
-            Filter = "Формат 1С (1CClientBankExchange)|*.txt",
+            Filter = Loc.TranslateText("Формат 1С (1CClientBankExchange)|*.txt"),
             FileName = $"1c-client-bank-exchange-{DateTime.Now:yyyyMMdd}.txt"
         };
         if (dialog.ShowDialog() != true) return;
@@ -219,7 +269,7 @@ public partial class MainWindow : Window
 
         var dialog = new SaveFileDialog
         {
-            Filter = "Книга Excel|*.xlsx",
+            Filter = Loc.TranslateText("Книга Excel|*.xlsx"),
             FileName = fileName
         };
         if (dialog.ShowDialog() != true) return;
@@ -233,8 +283,8 @@ public partial class MainWindow : Window
     {
         var dialog = new OpenFileDialog
         {
-            Filter = "Банковская выписка (*.csv;*.txt;*.sta)|*.csv;*.txt;*.sta|Все файлы|*.*",
-            Title = "Выберите файл банковской выписки (CSV или MT940)"
+            Filter = Loc.TranslateText("Банковская выписка (*.csv;*.txt;*.sta)|*.csv;*.txt;*.sta|Все файлы|*.*"),
+            Title = Loc.TranslateText("Выберите файл банковской выписки (CSV или MT940)")
         };
         if (dialog.ShowDialog() != true) return;
 

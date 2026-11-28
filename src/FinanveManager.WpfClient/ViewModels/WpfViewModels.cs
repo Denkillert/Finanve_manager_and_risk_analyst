@@ -5,9 +5,11 @@ using System.Globalization;
 using System.Reflection;
 using System.Text;
 using System.Windows.Data;
+using FinanveManager.Data.Localization;
 using FinanveManager.Data.Models;
 using FinanveManager.Data.Persistence;
 using FinanveManager.Data.Services;
+using FinanveManager.WpfClient.Localization;
 using Microsoft.EntityFrameworkCore;
 
 namespace FinanveManager.WpfClient.ViewModels;
@@ -61,6 +63,8 @@ public sealed class NavItemViewModel : ViewModelBase
             _ => ("Раздел системы", "#0A5F4F", "#E6F5F1", "\uE80A")
         };
     }
+
+    public override string ToString() => Loc.TranslateText(Title);
 }
 
 public sealed record LookupItem(Guid Id, string Display, bool CanBePrimaryManager = false)
@@ -314,6 +318,8 @@ public sealed class MainViewModel : ViewModelBase
             }
         };
         _selectedReportChoice = ReportChoices.FirstOrDefault();
+        ResetLocalizedDefaults();
+        LocalizationManager.LanguageChanged += OnLanguageChanged;
 
         SelectSectionCommand = new RelayCommand<NavItemViewModel>(async item =>
         {
@@ -1062,7 +1068,7 @@ public sealed class MainViewModel : ViewModelBase
     // CEO Project Creation, Object/Stage & Team Assignment Inputs
     private string _newProjectCode = "PRJ-2026-03";
     public string NewProjectCode { get => _newProjectCode; set => SetField(ref _newProjectCode, value); }
-    private string _newProjectName = "Новый строительный проект";
+    private string _newProjectName = string.Empty;
     public string NewProjectName { get => _newProjectName; set => SetField(ref _newProjectName, value); }
     private string _newProjectContractValue = "10000.00";
     public string NewProjectContractValue { get => _newProjectContractValue; set => SetField(ref _newProjectContractValue, value); }
@@ -1076,20 +1082,20 @@ public sealed class MainViewModel : ViewModelBase
     public string NewProjectStartDate { get => _newProjectStartDate; set => SetField(ref _newProjectStartDate, value); }
     private string _newProjectEndDate = DateTime.Today.AddYears(1).ToString("yyyy-MM-dd");
     public string NewProjectEndDate { get => _newProjectEndDate; set => SetField(ref _newProjectEndDate, value); }
-    private string _newProjectObjectName = "Основной корпус (1-я очередь)";
+    private string _newProjectObjectName = string.Empty;
     public string NewProjectObjectName { get => _newProjectObjectName; set => SetField(ref _newProjectObjectName, value); }
-    private string _newProjectObjectAddress = "г. Минск";
+    private string _newProjectObjectAddress = string.Empty;
     public string NewProjectObjectAddress { get => _newProjectObjectAddress; set => SetField(ref _newProjectObjectAddress, value); }
     private LookupItem? _selectedNewProjectManager;
     public LookupItem? SelectedNewProjectManager { get => _selectedNewProjectManager; set => SetField(ref _selectedNewProjectManager, value); }
 
     private LookupItem? _objectStageProject;
     public LookupItem? ObjectStageProject { get => _objectStageProject; set => SetField(ref _objectStageProject, value); }
-    private string _newObjectName = "Второй корпус";
+    private string _newObjectName = string.Empty;
     public string NewObjectName { get => _newObjectName; set => SetField(ref _newObjectName, value); }
-    private string _newObjectAddress = "г. Минск";
+    private string _newObjectAddress = string.Empty;
     public string NewObjectAddress { get => _newObjectAddress; set => SetField(ref _newObjectAddress, value); }
-    private string _newStageName = "Нулевой цикл и фундамент";
+    private string _newStageName = string.Empty;
     public string NewStageName { get => _newStageName; set => SetField(ref _newStageName, value); }
     private string _newStagePvInput = "1200.00";
     public string NewStagePvInput { get => _newStagePvInput; set => SetField(ref _newStagePvInput, value); }
@@ -1113,7 +1119,18 @@ public sealed class MainViewModel : ViewModelBase
         }
     }
     private string _assignRoleInput = "Руководитель проекта (прораб)";
-    public string AssignRoleInput { get => _assignRoleInput; set => SetField(ref _assignRoleInput, value); }
+    public string AssignRoleInput
+    {
+        get => _assignRoleInput;
+        set
+        {
+            if (SetField(ref _assignRoleInput, value))
+                OnPropertyChanged(nameof(AssignRoleDisplay));
+        }
+    }
+
+    /// <summary>Отображаемое название проектной роли; значение модели остаётся русским.</summary>
+    public string AssignRoleDisplay => Loc.TranslateText(AssignRoleInput);
     private bool _assignIsPrimaryManager = true;
     public bool AssignIsPrimaryManager { get => _assignIsPrimaryManager; set => SetField(ref _assignIsPrimaryManager, value); }
     private ProjectAssignmentGridRow? _selectedAssignment;
@@ -1253,6 +1270,36 @@ public sealed class MainViewModel : ViewModelBase
     }
 
     public bool HasHubAttention => HubAttention.Count > 0;
+
+    private void OnLanguageChanged()
+    {
+        ResetLocalizedDefaults();
+        OnPropertyChanged(nameof(AssignRoleDisplay));
+    }
+
+    /// <summary>Отписывает модель от глобального события языка при закрытии окна.</summary>
+    public void DetachLocalization() => LocalizationManager.LanguageChanged -= OnLanguageChanged;
+
+    /// <summary>Заполняет демонстрационные значения формы на выбранном языке.</summary>
+    private void ResetLocalizedDefaults()
+    {
+        SetLocalizedDefault(ref _newProjectName, nameof(NewProjectName), "Новый строительный проект");
+        SetLocalizedDefault(ref _newProjectObjectName, nameof(NewProjectObjectName), "Основной корпус (1-я очередь)");
+        SetLocalizedDefault(ref _newProjectObjectAddress, nameof(NewProjectObjectAddress), "г. Минск");
+        SetLocalizedDefault(ref _newObjectName, nameof(NewObjectName), "Второй корпус");
+        SetLocalizedDefault(ref _newObjectAddress, nameof(NewObjectAddress), "г. Минск");
+        SetLocalizedDefault(ref _newStageName, nameof(NewStageName), "Нулевой цикл и фундамент");
+    }
+
+    private void SetLocalizedDefault(ref string field, string propertyName, string russian)
+    {
+        Loc.TryGet(russian, out var belarusian);
+        if (string.IsNullOrEmpty(field) || field == russian || field == belarusian)
+        {
+            field = Loc.IsBy ? belarusian : russian;
+            OnPropertyChanged(propertyName);
+        }
+    }
 
     private static string Plural(int count, string one, string few, string many)
     {
@@ -1797,7 +1844,7 @@ public sealed class MainViewModel : ViewModelBase
             case "ceo-portfolio-dashboard":
                 RCol1 = "Код"; RCol2 = "Проект"; RCol3 = "Договор / BAC"; RCol4 = "EAC / P80"; RCol5 = "Фин. результат"; RCol6 = "CPI / SPI";
                 var portfolio = await BuildForecastRowsAsync(scope);
-                ReportSubtitle = $"Сводный отчёт по портфелю: {portfolio.Count} проектов, договорная цена {portfolio.Sum(p => p.ContractValue):N0} тыс. р., EAC {portfolio.Sum(p => p.Eac):N0} тыс. р.";
+                ReportSubtitle = $"Сводный отчёт по портфелю (проектов: {portfolio.Count}), договорная цена {portfolio.Sum(p => p.ContractValue):N0} тыс. р., EAC {portfolio.Sum(p => p.Eac):N0} тыс. р.";
                 foreach (var f in portfolio)
                     ReportRows.Add(new ReportRowView(
                         f.Code,

@@ -2,7 +2,9 @@ using System.IO;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
+using FinanveManager.Data.Localization;
 using FinanveManager.Data.Persistence;
+using FinanveManager.WpfClient.Localization;
 using FinanveManager.WpfClient.Views;
 
 namespace FinanveManager.WpfClient;
@@ -43,6 +45,7 @@ public partial class App : System.Windows.Application
         base.OnStartup(e);
         // Кодировка Windows-1251 для банковских выписок и файлов 1С.
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        LocalizationManager.Initialize();
         try
         {
             _dbFactory = new AppDatabaseFactory(ResolveConnectionString());
@@ -52,8 +55,8 @@ public partial class App : System.Windows.Application
         catch (Exception ex)
         {
             MessageBox.Show(
-                $"Ошибка подключения к базе данных MS SQL Server:\n{ex.Message}",
-                "ОАО «МАПИД» — Ошибка БД",
+                Loc.TranslateText($"Ошибка подключения к базе данных MS SQL Server:\n{ex.Message}"),
+                Loc.TranslateText("ОАО «МАПИД» — Ошибка БД"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
             Shutdown(1);

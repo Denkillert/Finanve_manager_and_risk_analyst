@@ -102,8 +102,19 @@
                         FontSize="13.5"
                         Click="LoginButton_OnClick"/>
 
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
+                    <TextBlock Text="Язык интерфейса:" FontSize="11" Foreground="#94A19E"
+                               VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ComboBox x:Name="LanguageCombo" Width="132" FontSize="11.5"
+                              SelectionChanged="LanguageCombo_OnSelectionChanged"
+                              ToolTip="Язык интерфейса">
+                        <ComboBoxItem Content="Русский" Tag="ru"/>
+                        <ComboBoxItem Content="Беларуская" Tag="be"/>
+                    </ComboBox>
+                </StackPanel>
+
                 <TextBlock Text="Пароль: StroyFin2026! · Веб-роли (finmanager, pm, risk) работают в браузере"
-                           FontSize="11" Foreground="#94A19E" Margin="0,14,0,0"
+                           FontSize="11" Foreground="#94A19E" Margin="0,10,0,0"
                            HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
             </StackPanel>
         </Grid>

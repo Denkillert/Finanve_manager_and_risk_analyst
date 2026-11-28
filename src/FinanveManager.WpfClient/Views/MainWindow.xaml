@@ -196,6 +196,12 @@
                                 <TextBlock Text="{Binding DatabaseModeLabel}" Foreground="#0A5F4F" FontSize="11.2" FontWeight="SemiBold"/>
                             </StackPanel>
                         </Border>
+                        <ComboBox x:Name="LanguageCombo" Width="126" Margin="0,0,8,0" VerticalAlignment="Center"
+                                  FontSize="11.5" ToolTip="Язык интерфейса"
+                                  SelectionChanged="LanguageCombo_OnSelectionChanged">
+                            <ComboBoxItem Content="Русский" Tag="ru"/>
+                            <ComboBoxItem Content="Беларуская" Tag="be"/>
+                        </ComboBox>
                         <Border Background="#FAFCFB" BorderBrush="#E2EAE7" BorderThickness="1" CornerRadius="17" Padding="4,3,12,3">
                             <StackPanel Orientation="Horizontal">
                                 <Border Width="26" Height="26" CornerRadius="9" Background="#0E7C66" Margin="0,0,9,0">
@@ -559,7 +565,7 @@
                                 <WrapPanel Margin="0,0,0,10">
                                     <ComboBox ItemsSource="{Binding ProjectLookups}" SelectedItem="{Binding AssignProject}" DisplayMemberPath="Display" Width="250" Padding="6,5" Margin="0,0,8,6"/>
                                     <ComboBox ItemsSource="{Binding AssignableUserLookups}" SelectedItem="{Binding AssignUser}" DisplayMemberPath="Display" Width="310" Padding="6,5" Margin="0,0,8,6"/>
-                                    <TextBox Text="{Binding AssignRoleInput}" Width="210" Padding="6,5" Margin="0,0,8,6" ToolTip="Проектная роль" IsReadOnly="True"/>
+                                    <TextBox Text="{Binding AssignRoleDisplay, Mode=OneWay}" Width="210" Padding="6,5" Margin="0,0,8,6" ToolTip="Проектная роль" IsReadOnly="True"/>
                                     <CheckBox IsChecked="{Binding AssignIsPrimaryManager}" Content="Ответственный прораб / РП" VerticalAlignment="Center" Margin="0,0,10,6"
                                               ToolTip="Доступно только для сотрудников с ролью ProjectManager"/>
                                     <Button Content="Назначить в проект" Command="{Binding AssignMemberCommand}" Style="{StaticResource SuccessButton}" Margin="0,0,8,6"/>

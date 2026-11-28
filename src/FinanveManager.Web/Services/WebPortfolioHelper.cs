@@ -328,7 +328,7 @@ public static class WebPortfolioHelper
                 {
                     ReportType = reportType,
                     Title = "Сводный отчёт руководителя организации по портфелю",
-                    Subtitle = $"Портфель: {forecasts.Count} проектов; контрактная стоимость {contractValue:N2} тыс. р.; BAC {bac:N2} тыс. р.; AC {ac:N2} тыс. р.; резерв P80 {reserve:N2} тыс. р.",
+                    Subtitle = $"Портфель (проектов: {forecasts.Count}); контрактная стоимость {contractValue:N2} тыс. р.; BAC {bac:N2} тыс. р.; AC {ac:N2} тыс. р.; резерв P80 {reserve:N2} тыс. р.",
                     Headers = ["Код", "Проект", "Цена / BAC", "Освоено EV / AC", "EAC", "Фин. результат с P80", "Риск-резерв P80"],
                     Rows = forecasts.Select(f => new List<string>
                     {

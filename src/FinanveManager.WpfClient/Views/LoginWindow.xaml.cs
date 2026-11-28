@@ -1,7 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
+using FinanveManager.Data.Localization;
 using FinanveManager.Data.Persistence;
 using FinanveManager.Data.Services;
+using FinanveManager.WpfClient.Localization;
 using Microsoft.EntityFrameworkCore;
 
 namespace FinanveManager.WpfClient.Views;
@@ -23,12 +25,24 @@ public partial class LoginWindow : Window
     {
         _dbFactory = dbFactory;
         InitializeComponent();
+        LanguageCombo.SelectedIndex = Loc.IsBy ? 1 : 0;
         Loaded += LoginWindow_OnLoaded;
     }
 
     private async void LoginWindow_OnLoaded(object sender, RoutedEventArgs e)
     {
+        LocalizationManager.RefreshAll();
         await ReloadUsersAsync();
+    }
+
+    private void LanguageCombo_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || LanguageCombo.SelectedItem is not ComboBoxItem item)
+        {
+            return;
+        }
+
+        LocalizationManager.SetLanguage(Loc.Parse(item.Tag as string));
     }
 
     private async Task ReloadUsersAsync()

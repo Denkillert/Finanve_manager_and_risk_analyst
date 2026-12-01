@@ -776,7 +776,7 @@ public sealed class MainViewModel : ViewModelBase
 
     private string _actionReasonInput = "Согласовано";
     public string ActionReasonInput { get => _actionReasonInput; set => SetField(ref _actionReasonInput, value); }
-    private string _paymentOrderInput = "ПП-205";
+    private string _paymentOrderInput = string.Empty;
     public string PaymentOrderInput { get => _paymentOrderInput; set => SetField(ref _paymentOrderInput, value); }
 
     public List<RequestTypeChoice> RequestTypes { get; } = new()
@@ -2144,10 +2144,17 @@ public sealed class MainViewModel : ViewModelBase
             var dt = ParseDate(NewReqDate, DateTime.Today);
             using var scope = _dbFactory.CreateScope();
             var obj = await scope.Db.ConstructionObjects.FirstAsync(o => o.Id == NewReqObject.Id);
+            var contract = await scope.Db.Contracts.FirstAsync(c => c.Id == NewReqContract.Id);
+            // Реализация заказчику оформляется актом С-2, закупка у поставщика — счётом/ТТН.
+            DocumentType basisType = NewReqType.Type == RequestType.Advance
+                ? DocumentType.Contract
+                : contract.Direction == ContractDirection.CustomerIncoming
+                    ? DocumentType.ActS2
+                    : DocumentType.Invoice;
             var dto = new CreatePaymentRequestDto(
                 obj.ProjectId, obj.Id, NewReqContract.Id, NewReqCostItem.Id,
                 amt, amt, 0m, 0m, true, NewReqCurrency, NewReqType.Type, dt,
-                NewReqPurpose, NewReqType.Type == RequestType.Advance ? DocumentType.Contract : DocumentType.ActS2,
+                NewReqPurpose, basisType,
                 NewReqDocNo, DateTime.Today, null, $"WPF-{Guid.NewGuid():N}", true);
             var (req, checks) = await scope.Requests.CreateAsync(dto, _session.UserId, _session.Login);
             await LoadRequestsAsync();

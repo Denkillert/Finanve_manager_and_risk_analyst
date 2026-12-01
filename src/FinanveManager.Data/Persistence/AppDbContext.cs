@@ -90,6 +90,7 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<Payment>().ToTable("Payments", "finance")
             .HasIndex(p => p.BankOperationId).IsUnique();
+        modelBuilder.Entity<Payment>().Property(p => p.PaymentOrderNumber).HasMaxLength(50);
         modelBuilder.Entity<CurrencyRate>().ToTable("CurrencyRates", "finance")
             .HasIndex(r => new { r.Currency, r.RateDate }).IsUnique();
         modelBuilder.Entity<NormRule>().ToTable("NormRules", "finance")

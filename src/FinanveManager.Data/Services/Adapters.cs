@@ -642,6 +642,8 @@ public sealed class DataScope : IAsyncDisposable, IDisposable
             new EfRepository<Payment>(db),
             new EfRepository<PaymentRequest>(db),
             new EfRepository<Obligation>(db),
+            new EfRepository<Document>(db),
+            new EfRepository<Contract>(db),
             wf, Audit, uow);
         Accounting = new AccountingAdapter();
         MaterialRequests = new MaterialRequestService(db, Audit, Requests);

@@ -227,14 +227,30 @@ public class RequestsController : Controller
                 ?? throw new DomainException("Объект строительства не найден.");
             if (allowedIds != null && !allowedIds.Contains(obj.ProjectId))
                 throw new DomainException("Доступ запрещён: вы не назначены руководителем этого проекта.");
-            if (!await _db.Contracts.AnyAsync(c => c.Id == contractId && !c.IsDeleted, ct))
-                throw new DomainException("Договор не найден.");
+            var contract = await _db.Contracts.FirstOrDefaultAsync(c => c.Id == contractId && !c.IsDeleted, ct)
+                ?? throw new DomainException("Договор не найден.");
             if (!await _db.CostItems.AnyAsync(ci => ci.Id == costItemId && !ci.IsDeleted, ct))
                 throw new DomainException("Статья затрат не найдена.");
 
             decimal effectiveAmount = type == RequestType.CurrentPayment && actAmount > 0 ? actAmount : amount;
             if (effectiveAmount <= 0)
                 throw new DomainException("Сумма заявки должна быть положительной.");
+
+            // Вид первичного документа определяется направлением договора:
+            // реализация заказчику — акт С-2, закупка у поставщика — счёт/ТТН.
+            // Иначе акт поставщика «переезжал» в реестр реализации и терял контрагента.
+            bool salesContract = contract.Direction == ContractDirection.CustomerIncoming;
+            DocumentType basisType = type == RequestType.Advance
+                ? DocumentType.Contract
+                : salesContract ? DocumentType.ActS2 : DocumentType.Invoice;
+            string basisNumber = string.IsNullOrWhiteSpace(documentNumber)
+                ? basisType switch
+                {
+                    DocumentType.ActS2 => $"С-2/{DateTime.UtcNow:HHmmss}",
+                    DocumentType.Invoice => $"ТТН/{DateTime.UtcNow:HHmmss}",
+                    _ => $"ДОГ/{DateTime.UtcNow:HHmmss}"
+                }
+                : documentNumber;
 
             var dto = new CreatePaymentRequestDto(
                 obj.ProjectId, constructionObjectId, contractId, costItemId,
@@ -243,8 +259,8 @@ public class RequestsController : Controller
                 type,
                 plannedPaymentDate == default ? DateTime.Today : plannedPaymentDate,
                 string.IsNullOrWhiteSpace(purpose) ? "Оплата по договору" : purpose,
-                type == RequestType.Advance ? DocumentType.Contract : DocumentType.ActS2,
-                string.IsNullOrWhiteSpace(documentNumber) ? $"С-2/{DateTime.UtcNow:HHmmss}" : documentNumber,
+                basisType,
+                basisNumber,
                 DateTime.Today,
                 null,
                 $"WEB-{Guid.NewGuid():N}",

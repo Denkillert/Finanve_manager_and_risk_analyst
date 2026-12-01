@@ -210,6 +210,26 @@ public class AccountingReportTests
     }
 
     [Fact]
+    public void Summary_Account90TurnoverEqualsRevenueNotRevenuePlusCost()
+    {
+        var summary = AccountingReports.BuildSummary(CreateContext());
+        var account90 = summary.Accounts.Single(a => a.Account == "90");
+
+        // Оборот 90 не должен складываться из выручки и себестоимости:
+        // закрытие счёта выполняется одной суммой финансового результата.
+        Assert.Equal(summary.Revenue, account90.TurnoverDebit);
+        Assert.Equal(summary.Revenue, account90.TurnoverCredit);
+        Assert.Equal(0m, account90.ClosingDebit);
+        Assert.Equal(0m, account90.ClosingCredit);
+
+        // Поступление материалов проходит через счёт 10, а не напрямую 90/60.
+        var account10 = summary.Accounts.Single(a => a.Account == "10");
+        Assert.Equal(summary.CostOfSales, account10.TurnoverDebit);
+        Assert.Equal(summary.CostOfSales, account10.TurnoverCredit);
+        Assert.Equal(summary.OpeningInventory, account10.ClosingDebit);
+    }
+
+    [Fact]
     public void AllReportBuilders_ProduceNonEmptyXlsx()
     {
         var ctx = CreateContext();

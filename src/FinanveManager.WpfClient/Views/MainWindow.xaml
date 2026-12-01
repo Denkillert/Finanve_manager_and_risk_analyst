@@ -806,7 +806,8 @@
 
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,6"
                                                 Visibility="{Binding CanExecutePayment, Converter={StaticResource BoolToVis}}">
-                                        <TextBox Text="{Binding PaymentOrderInput}" Width="105" Padding="6,5" Margin="0,0,8,0"/>
+                                        <TextBox Text="{Binding PaymentOrderInput}" Width="125" Padding="6,5" Margin="0,0,8,0"
+                                                 ToolTip="Оставьте пустым — номер платёжного поручения будет присвоен автоматически"/>
                                         <Button Content="Исполнить платёж (Бухгалтер)" Command="{Binding ExecutePaymentCommand}"
                                                 Style="{StaticResource PrimaryButton}"/>
                                     </StackPanel>

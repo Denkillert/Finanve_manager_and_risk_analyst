@@ -326,7 +326,7 @@
                                 <form method="post" asp-controller="Requests" asp-action="Execute" class="inline-form">
                                     <input type="hidden" name="id" value="@r.Id" />
                                     <input type="hidden" name="rowVersionBase64" value="@Convert.ToBase64String(r.RowVersion)" />
-                                    <input name="paymentOrderNumber" placeholder="№ ПП" value="ПП-@DateTime.Now.ToString("HHmm")" style="width:95px;padding:4px 6px" />
+                                    <input name="paymentOrderNumber" placeholder="№ ПП (авто)" value="" title="Оставьте пустым — номер будет присвоен автоматически" style="width:110px;padding:4px 6px" />
                                     <button type="submit" class="btn btn-sm">Исполнить</button>
                                 </form>
                             }

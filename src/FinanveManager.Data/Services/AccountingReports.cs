@@ -236,8 +236,11 @@ public static class AccountingReports
         }
         if (costGross != 0m)
         {
-            ledger.Post("90", "60", costNet);
+            // Поступление материалов и услуг: Дт 10 Кт 60; НДС принимается к вычету.
+            ledger.Post("10", "60", costNet);
             ledger.Post("68/1", "60", costVat);
+            // Списанные в производство материалы формируют себестоимость: Дт 90 Кт 10.
+            ledger.Post("90", "10", costNet);
         }
         if (otherExpenses != 0m)
             ledger.Post("90", "76", otherExpenses);
@@ -256,11 +259,13 @@ public static class AccountingReports
         if (profitTax != 0m)
             ledger.Post("99", "68/2", profitTax);
 
-        if (revenueNet != 0m)
-            ledger.Post("90", "99", revenueNet);
-        decimal expenses = costNet + otherExpenses;
-        if (expenses != 0m)
-            ledger.Post("99", "90", expenses);
+        // Закрытие счёта 90 выполняется одной суммой финансового результата.
+        // Две встречные проводки (выручка на 99 и расходы с 99) завышали
+        // оборот счёта 90 до «выручка + себестоимость».
+        if (profitBeforeTax > 0m)
+            ledger.Post("90", "99", profitBeforeTax);
+        else if (profitBeforeTax < 0m)
+            ledger.Post("99", "90", -profitBeforeTax);
         if (netProfit > 0m)
             ledger.Post("99", "84", netProfit);
         else if (netProfit < 0m)
@@ -573,9 +578,7 @@ public static class AccountingReports
                      .OrderBy(d => d.Date))
         {
             var (net, vat, gross) = SplitDocument(d);
-            var contract = d.Type is DocumentType.ActS2 or DocumentType.CertificateS3
-                ? ResolveSalesContract(ctx, d)
-                : ctx.Contracts.FirstOrDefault(c => c.Id == d.ContractId);
+            var contract = ResolveDocumentContract(ctx, d);
             string counterparty = contract?.Counterparty ?? d.ActWorkDescription ?? "—";
             string kind = d.Type switch
             {
@@ -627,9 +630,7 @@ public static class AccountingReports
         foreach (var d in docs)
         {
             var (net, vat, gross) = SplitDocument(d);
-            var contract = d.Type is DocumentType.ActS2 or DocumentType.CertificateS3
-                ? ResolveSalesContract(ctx, d)
-                : ctx.Contracts.FirstOrDefault(c => c.Id == d.ContractId);
+            var contract = ResolveDocumentContract(ctx, d);
             string counterparty = contract?.Counterparty ?? d.ActWorkDescription ?? "—";
             sheet.AddRow(index++, RussianLabels.DocumentTypeName(d.Type), d.Number, d.Date,
                 counterparty, net, vat, gross,
@@ -864,6 +865,15 @@ public static class AccountingReports
         var body = Encoding.UTF8.GetBytes(sb.ToString());
         return preamble.Concat(body).ToArray();
     }
+
+    /// <summary>
+    /// Контрагент первичного документа. В реестрах показывается фактический
+    /// договор документа, чтобы платёж и его основание всегда были у одного
+    /// контрагента. Если договор не указан, для актов берётся договор с заказчиком.
+    /// </summary>
+    private static Contract? ResolveDocumentContract(AccountingReportContext ctx, Document d) =>
+        ctx.Contracts.FirstOrDefault(c => c.Id == d.ContractId)
+        ?? (d.Type is DocumentType.ActS2 or DocumentType.CertificateS3 ? ResolveSalesContract(ctx, d) : null);
 
     /// <summary>
     /// Акт С-2/справка С-3 — это реализация заказчику. Если в документе ошибочно

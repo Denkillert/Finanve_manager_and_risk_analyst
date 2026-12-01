@@ -25,22 +25,56 @@ public sealed class XlsxWorkbook
         if (_sheets.Count == 0)
             AddSheet("Лист1");
 
+        // Для каждого оформленного листа формируется скрытый лист «Данные · …»
+        // с шапкой в первой строке. Такие листы идут первыми, поэтому
+        // pandas.read_excel() по умолчанию читает чистую таблицу без колонок
+        // «Unnamed» и без служебных строк заголовка/подписей.
+        var parts = new List<XlsxPart>();
+        foreach (var sheet in _sheets)
+        {
+            if (sheet.HasDataTable)
+                parts.Add(new XlsxPart(NextDataSheetName(sheet.Name, parts), BuildDataSheet(sheet), true));
+        }
+        int firstVisible = parts.Count;
+        foreach (var sheet in _sheets)
+            parts.Add(new XlsxPart(sheet.Name, BuildSheet(sheet), false));
+
         using var ms = new MemoryStream();
         using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
         {
-            WriteText(zip, "[Content_Types].xml", BuildContentTypes());
+            WriteText(zip, "[Content_Types].xml", BuildContentTypes(parts));
             WriteText(zip, "_rels/.rels", BuildRootRels());
             WriteText(zip, "docProps/core.xml", BuildCoreProps());
             WriteText(zip, "docProps/app.xml", BuildAppProps());
-            WriteText(zip, "xl/workbook.xml", BuildWorkbook());
-            WriteText(zip, "xl/_rels/workbook.xml.rels", BuildWorkbookRels());
+            WriteText(zip, "xl/workbook.xml", BuildWorkbook(parts, firstVisible));
+            WriteText(zip, "xl/_rels/workbook.xml.rels", BuildWorkbookRels(parts));
             WriteText(zip, "xl/styles.xml", BuildStyles());
 
-            for (int i = 0; i < _sheets.Count; i++)
-                WriteText(zip, $"xl/worksheets/sheet{i + 1}.xml", BuildSheet(_sheets[i]));
+            for (int i = 0; i < parts.Count; i++)
+                WriteText(zip, $"xl/worksheets/sheet{i + 1}.xml", parts[i].Xml);
         }
 
         return ms.ToArray();
+    }
+
+    private sealed record XlsxPart(string Name, string Xml, bool Hidden);
+
+    private string NextDataSheetName(string baseName, IReadOnlyCollection<XlsxPart> existing)
+    {
+        string root = $"Данные · {baseName}";
+        string name = root.Length > 31 ? root[..31] : root;
+        int suffix = 2;
+        bool Taken(string candidate) =>
+            existing.Any(p => string.Equals(p.Name, candidate, StringComparison.OrdinalIgnoreCase))
+            || _sheets.Any(s => string.Equals(s.Name, candidate, StringComparison.OrdinalIgnoreCase));
+
+        while (Taken(name))
+        {
+            string tail = $" ({suffix++})";
+            int keep = Math.Min(root.Length, 31 - tail.Length);
+            name = root[..keep] + tail;
+        }
+        return name;
     }
 
     private static void WriteText(ZipArchive zip, string path, string content)
@@ -61,7 +95,7 @@ public sealed class XlsxWorkbook
         return name.Length > 31 ? name[..31] : name;
     }
 
-    private string BuildContentTypes()
+    private static string BuildContentTypes(IReadOnlyList<XlsxPart> parts)
     {
         var sb = new StringBuilder();
         sb.Append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>");
@@ -72,7 +106,7 @@ public sealed class XlsxWorkbook
         sb.Append("<Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/>");
         sb.Append("<Override PartName=\"/docProps/core.xml\" ContentType=\"application/vnd.openxmlformats-package.core-properties+xml\"/>");
         sb.Append("<Override PartName=\"/docProps/app.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.extended-properties+xml\"/>");
-        for (int i = 0; i < _sheets.Count; i++)
+        for (int i = 0; i < parts.Count; i++)
             sb.Append($"<Override PartName=\"/xl/worksheets/sheet{i + 1}.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>");
         sb.Append("</Types>");
         return sb.ToString();
@@ -107,27 +141,30 @@ public sealed class XlsxWorkbook
         "<Application>FinanveManager</Application><DocSecurity>0</DocSecurity><ScaleCrop>false</ScaleCrop>" +
         "<Company>ОАО «МАПИД»</Company><AppVersion>1.0</AppVersion></Properties>";
 
-    private string BuildWorkbook()
+    private static string BuildWorkbook(IReadOnlyList<XlsxPart> parts, int activeTab)
     {
         var sb = new StringBuilder();
         sb.Append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>");
         sb.Append("<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" ");
         sb.Append("xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">");
-        sb.Append("<bookViews><workbookView activeTab=\"0\"/></bookViews><sheets>");
-        for (int i = 0; i < _sheets.Count; i++)
-            sb.Append($"<sheet name=\"{Escape(_sheets[i].Name)}\" sheetId=\"{i + 1}\" r:id=\"rId{i + 1}\"/>");
+        sb.Append($"<bookViews><workbookView activeTab=\"{activeTab}\"/></bookViews><sheets>");
+        for (int i = 0; i < parts.Count; i++)
+        {
+            string state = parts[i].Hidden ? " state=\"hidden\"" : string.Empty;
+            sb.Append($"<sheet name=\"{Escape(parts[i].Name)}\" sheetId=\"{i + 1}\" r:id=\"rId{i + 1}\"{state}/>");
+        }
         sb.Append("</sheets></workbook>");
         return sb.ToString();
     }
 
-    private string BuildWorkbookRels()
+    private static string BuildWorkbookRels(IReadOnlyList<XlsxPart> parts)
     {
         var sb = new StringBuilder();
         sb.Append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>");
         sb.Append("<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">");
-        for (int i = 0; i < _sheets.Count; i++)
+        for (int i = 0; i < parts.Count; i++)
             sb.Append($"<Relationship Id=\"rId{i + 1}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet{i + 1}.xml\"/>");
-        sb.Append($"<Relationship Id=\"rId{_sheets.Count + 1}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/>");
+        sb.Append($"<Relationship Id=\"rId{parts.Count + 1}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/>");
         sb.Append("</Relationships>");
         return sb.ToString();
     }
@@ -232,32 +269,10 @@ public sealed class XlsxWorkbook
             for (int colIndex = 0; colIndex < row.Cells.Count; colIndex++)
             {
                 var cell = row.Cells[colIndex];
-                if (cell is null || cell.Value is null || cell.Value is string s && s.Length == 0)
+                if (cell is null)
                     continue;
 
-                string reference = ColumnLetter(colIndex) + r;
-                sb.Append($"<c r=\"{reference}\" s=\"{(int)cell.Style}\"");
-                switch (cell.Value)
-                {
-                    case DateTime dt:
-                        sb.Append($" t=\"n\"><v>{dt.ToOADate().ToString("R", CultureInfo.InvariantCulture)}</v></c>");
-                        break;
-                    case decimal dec:
-                        sb.Append($" t=\"n\"><v>{dec.ToString(CultureInfo.InvariantCulture)}</v></c>");
-                        break;
-                    case double dbl:
-                        sb.Append($" t=\"n\"><v>{dbl.ToString("R", CultureInfo.InvariantCulture)}</v></c>");
-                        break;
-                    case int or long or short:
-                        sb.Append($" t=\"n\"><v>{Convert.ToString(cell.Value, CultureInfo.InvariantCulture)}</v></c>");
-                        break;
-                    case bool flag:
-                        sb.Append($" t=\"inlineStr\"><is><t>{Escape(flag ? "Да" : "Нет")}</t></is></c>");
-                        break;
-                    default:
-                        sb.Append($" t=\"inlineStr\"><is><t xml:space=\"preserve\">{Escape(cell.Value.ToString() ?? string.Empty)}</t></is></c>");
-                        break;
-                }
+                AppendCell(sb, cell, ColumnLetter(colIndex) + r, textDates: false);
             }
             sb.Append("</row>");
         }
@@ -266,6 +281,98 @@ public sealed class XlsxWorkbook
         sb.Append("<pageMargins left=\"0.4\" right=\"0.4\" top=\"0.5\" bottom=\"0.5\" header=\"0.3\" footer=\"0.3\"/>");
         sb.Append("</worksheet>");
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// Скрытый лист с чистой табличной структурой: шапка в первой строке,
+    /// далее только строки данных. Даты записываются текстом в формате
+    /// ДД.ММ.ГГГГ, чтобы pandas/openpyxl не показывали «00:00:00».
+    /// </summary>
+    private static string BuildDataSheet(XlsxSheet sheet)
+    {
+        var rows = sheet.Rows
+            .Where(r => r.Kind == XlsxRowKind.Header
+                        || (r.Kind == XlsxRowKind.Data
+                            && r.Cells.Count > 0
+                            && r.Cells[0]?.Value is not null
+                            && !(r.Cells[0]!.Value is string first && first.Length == 0)))
+            .ToList();
+
+        var sb = new StringBuilder();
+        sb.Append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>");
+        sb.Append("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" ");
+        sb.Append("xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">");
+        sb.Append("<sheetViews><sheetView workbookViewId=\"0\">");
+        sb.Append("<pane ySplit=\"1\" topLeftCell=\"A2\" activePane=\"bottomLeft\" state=\"frozen\"/>");
+        sb.Append("</sheetView></sheetViews>");
+        sb.Append("<sheetFormatPr defaultRowHeight=\"15\"/>");
+
+        if (sheet.ColumnWidths.Count > 0)
+        {
+            sb.Append("<cols>");
+            for (int i = 0; i < sheet.ColumnWidths.Count; i++)
+            {
+                double width = Math.Clamp(sheet.ColumnWidths[i], 6, 80);
+                sb.Append($"<col min=\"{i + 1}\" max=\"{i + 1}\" width=\"{width.ToString(CultureInfo.InvariantCulture)}\" customWidth=\"1\"/>");
+            }
+            sb.Append("</cols>");
+        }
+
+        sb.Append("<sheetData>");
+        for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++)
+        {
+            var row = rows[rowIndex];
+            int r = rowIndex + 1;
+            sb.Append($"<row r=\"{r}\">");
+            for (int colIndex = 0; colIndex < row.Cells.Count; colIndex++)
+            {
+                var cell = row.Cells[colIndex];
+                if (cell is null)
+                    continue;
+
+                AppendCell(sb, cell, ColumnLetter(colIndex) + r, textDates: true);
+            }
+            sb.Append("</row>");
+        }
+        sb.Append("</sheetData>");
+        sb.Append("<pageMargins left=\"0.4\" right=\"0.4\" top=\"0.5\" bottom=\"0.5\" header=\"0.3\" footer=\"0.3\"/>");
+        sb.Append("</worksheet>");
+        return sb.ToString();
+    }
+
+    private static void AppendCell(StringBuilder sb, XlsxCell cell, string reference, bool textDates)
+    {
+        if (cell.Value is null || cell.Value is string s && s.Length == 0)
+            return;
+
+        sb.Append($"<c r=\"{reference}\" s=\"{(int)cell.Style}\"");
+        if (textDates && cell.Value is DateTime textDate)
+        {
+            sb.Append($" t=\"inlineStr\"><is><t>{Escape(textDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture))}</t></is></c>");
+            return;
+        }
+
+        switch (cell.Value)
+        {
+            case DateTime dt:
+                sb.Append($" t=\"n\"><v>{dt.ToOADate().ToString("R", CultureInfo.InvariantCulture)}</v></c>");
+                break;
+            case decimal dec:
+                sb.Append($" t=\"n\"><v>{dec.ToString(CultureInfo.InvariantCulture)}</v></c>");
+                break;
+            case double dbl:
+                sb.Append($" t=\"n\"><v>{dbl.ToString("R", CultureInfo.InvariantCulture)}</v></c>");
+                break;
+            case int or long or short:
+                sb.Append($" t=\"n\"><v>{Convert.ToString(cell.Value, CultureInfo.InvariantCulture)}</v></c>");
+                break;
+            case bool flag:
+                sb.Append($" t=\"inlineStr\"><is><t>{Escape(flag ? "Да" : "Нет")}</t></is></c>");
+                break;
+            default:
+                sb.Append($" t=\"inlineStr\"><is><t xml:space=\"preserve\">{Escape(cell.Value.ToString() ?? string.Empty)}</t></is></c>");
+                break;
+        }
     }
 
     internal static string ColumnLetter(int index)
@@ -311,10 +418,21 @@ public sealed class XlsxCell
     }
 }
 
+public enum XlsxRowKind
+{
+    Data,
+    Title,
+    Subtitle,
+    Blank,
+    Header,
+    Total
+}
+
 public sealed class XlsxRow
 {
     public List<XlsxCell?> Cells { get; } = new();
     public double? Height { get; set; }
+    public XlsxRowKind Kind { get; init; } = XlsxRowKind.Data;
 }
 
 public sealed class XlsxSheet
@@ -327,6 +445,8 @@ public sealed class XlsxSheet
     internal XlsxSheet(string name) => Name = name;
 
     public int RowCount => Rows.Count;
+
+    internal bool HasDataTable => Rows.Any(r => r.Kind == XlsxRowKind.Header);
 
     public XlsxSheet SetWidths(params double[] widths)
     {
@@ -343,7 +463,7 @@ public sealed class XlsxSheet
 
     public XlsxSheet AddTitle(string text, int columnSpan = 0)
     {
-        var row = new XlsxRow { Height = 22 };
+        var row = new XlsxRow { Height = 22, Kind = XlsxRowKind.Title };
         row.Cells.Add(new XlsxCell(text, XlsxStyle.Title));
         for (int i = 1; i < Math.Max(1, columnSpan); i++)
             row.Cells.Add(new XlsxCell(null, XlsxStyle.Default));
@@ -353,19 +473,19 @@ public sealed class XlsxSheet
 
     public XlsxSheet AddSubtitle(string text)
     {
-        Rows.Add(new XlsxRow { Cells = { new XlsxCell(text, XlsxStyle.Default) } });
+        Rows.Add(new XlsxRow { Kind = XlsxRowKind.Subtitle, Cells = { new XlsxCell(text, XlsxStyle.Default) } });
         return this;
     }
 
     public XlsxSheet AddBlank()
     {
-        Rows.Add(new XlsxRow());
+        Rows.Add(new XlsxRow { Kind = XlsxRowKind.Blank });
         return this;
     }
 
     public XlsxSheet AddHeader(params object?[] cells)
     {
-        var row = new XlsxRow { Height = 30 };
+        var row = new XlsxRow { Height = 30, Kind = XlsxRowKind.Header };
         foreach (var cell in cells)
             row.Cells.Add(new XlsxCell(cell, XlsxStyle.Header));
         Rows.Add(row);
@@ -374,7 +494,7 @@ public sealed class XlsxSheet
 
     public XlsxSheet AddRow(params object?[] cells)
     {
-        var row = new XlsxRow();
+        var row = new XlsxRow { Kind = XlsxRowKind.Data };
         foreach (var cell in cells)
             row.Cells.Add(new XlsxCell(cell, InferStyle(cell, false)));
         Rows.Add(row);
@@ -383,7 +503,7 @@ public sealed class XlsxSheet
 
     public XlsxSheet AddTotalRow(params object?[] cells)
     {
-        var row = new XlsxRow { Height = 20 };
+        var row = new XlsxRow { Height = 20, Kind = XlsxRowKind.Total };
         foreach (var cell in cells)
             row.Cells.Add(new XlsxCell(cell, cell is decimal or double or int
                 ? XlsxStyle.TotalMoney

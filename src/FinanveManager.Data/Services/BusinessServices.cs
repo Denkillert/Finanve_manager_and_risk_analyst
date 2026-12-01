@@ -552,7 +552,28 @@ public class PaymentRequestService : IPaymentRequestService
         if (rowVersion.Length > 0 && !request.RowVersion.SequenceEqual(rowVersion))
             throw new ConcurrencyConflictException();
 
+        // Номер платёжного поручения уникален: повтор номера означает отказ банка
+        // или нарушение уникального индекса. Пустое поле — автоматическая нумерация.
+        var existingPayments = await _paymentRepo.GetAllAsync(ct);
+        string? requestedNumber = string.IsNullOrWhiteSpace(paymentOrderNumber)
+            ? null
+            : paymentOrderNumber.Trim();
+        if (requestedNumber != null && existingPayments.Any(p =>
+                !p.IsDeleted
+                && string.Equals(p.PaymentOrderNumber?.Trim(), requestedNumber, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new DomainException(
+                $"Платёжное поручение № {requestedNumber} уже зарегистрировано. " +
+                "Укажите другой номер или оставьте поле пустым — система присвоит следующий свободный номер.",
+                "DUPLICATE_PAYMENT_ORDER");
+        }
+        string orderNumber = requestedNumber ?? NextPaymentOrderNumber(existingPayments, DateTime.UtcNow.Date);
+
         await _workflow.MarkExecutedAsync(request, ct);
+
+        // Платёж не может существовать без первичного документа-основания:
+        // для старых заявок документ создаётся автоматически.
+        await EnsureBasisDocumentAsync(request, ct);
 
         decimal rate = await _rateProvider.GetRateToBynAsync(request.Currency, DateTime.UtcNow, ct);
         decimal execByn = Math.Round(request.PayableAmount * rate, 4);
@@ -568,9 +589,7 @@ public class PaymentRequestService : IPaymentRequestService
             AmountInByn = execByn,
             FxDifference = execByn - request.AmountInByn,
             Status = "Executed",
-            PaymentOrderNumber = string.IsNullOrWhiteSpace(paymentOrderNumber)
-                ? $"ПП-{DateTime.UtcNow:yyyyMMdd}-{request.Number[^4..]}"
-                : paymentOrderNumber.Trim()
+            PaymentOrderNumber = orderNumber
         };
 
         await _paymentRepo.AddAsync(payment, ct);
@@ -579,6 +598,47 @@ public class PaymentRequestService : IPaymentRequestService
             "EXECUTE_PAYMENT", "Approved", "Executed", $"Платёжное поручение {payment.PaymentOrderNumber}", ct);
         await _unitOfWork.SaveChangesAsync(ct);
         return payment;
+    }
+
+    /// <summary>
+    /// Следующий свободный номер платёжного поручения на дату: ПП-ГГГГММДД-0001.
+    /// Счётчик берётся по уже сохранённым платежам, поэтому номер не повторяется
+    /// даже при одновременном проведении нескольких заявок.
+    /// </summary>
+    private static string NextPaymentOrderNumber(IEnumerable<Payment> payments, DateTime date)
+    {
+        string prefix = $"ПП-{date:yyyyMMdd}-";
+        int max = 0;
+        foreach (var payment in payments)
+        {
+            if (payment.IsDeleted || string.IsNullOrWhiteSpace(payment.PaymentOrderNumber))
+                continue;
+
+            string number = payment.PaymentOrderNumber.Trim();
+            if (number.Length <= prefix.Length
+                || !number.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            if (int.TryParse(number[prefix.Length..], out int sequence) && sequence > max)
+                max = sequence;
+        }
+
+        return prefix + (max + 1).ToString("D4");
+    }
+
+    /// <summary>
+    /// Гарантирует, что у заявки есть первичный документ-основание.
+    /// Старые заявки, созданные до появления этой проверки, получают документ
+    /// при первом проведении платежа — «висячих» платежей в отчётах не остаётся.
+    /// </summary>
+    private async Task EnsureBasisDocumentAsync(PaymentRequest request, CancellationToken ct)
+    {
+        var documents = await _documentRepo.GetAllAsync(ct);
+        if (documents.Any(d => !d.IsDeleted && d.PaymentRequestId == request.Id))
+            return;
+
+        var contract = await _contractRepo.GetByIdAsync(request.ContractId, ct);
+        await _documentRepo.AddAsync(BasisDocumentFactory.Create(request, contract), ct);
     }
 
     public async Task<int> ExpireStaleBlockedRequestsAsync(DateTime nowUtc, CancellationToken ct = default)
@@ -793,6 +853,8 @@ public class StatementImportService
     private readonly IRepository<Payment> _paymentRepo;
     private readonly IRepository<PaymentRequest> _requestRepo;
     private readonly IRepository<Obligation> _obligationRepo;
+    private readonly IRepository<Document> _documentRepo;
+    private readonly IRepository<Contract> _contractRepo;
     private readonly IWorkflowEngine _workflow;
     private readonly IAuditService _auditService;
     private readonly IUnitOfWork _unitOfWork;
@@ -802,6 +864,8 @@ public class StatementImportService
         IRepository<Payment> paymentRepo,
         IRepository<PaymentRequest> requestRepo,
         IRepository<Obligation> obligationRepo,
+        IRepository<Document> documentRepo,
+        IRepository<Contract> contractRepo,
         IWorkflowEngine workflow,
         IAuditService auditService,
         IUnitOfWork unitOfWork)
@@ -810,9 +874,21 @@ public class StatementImportService
         _paymentRepo = paymentRepo;
         _requestRepo = requestRepo;
         _obligationRepo = obligationRepo;
+        _documentRepo = documentRepo;
+        _contractRepo = contractRepo;
         _workflow = workflow;
         _auditService = auditService;
         _unitOfWork = unitOfWork;
+    }
+
+    private async Task EnsureBasisDocumentAsync(PaymentRequest request, CancellationToken ct)
+    {
+        var documents = await _documentRepo.GetAllAsync(ct);
+        if (documents.Any(d => !d.IsDeleted && d.PaymentRequestId == request.Id))
+            return;
+
+        var contract = await _contractRepo.GetByIdAsync(request.ContractId, ct);
+        await _documentRepo.AddAsync(BasisDocumentFactory.Create(request, contract), ct);
     }
 
     public async Task<StatementImportReportDto> ImportAsync(
@@ -837,6 +913,21 @@ public class StatementImportService
                 continue;
             }
 
+            if (!string.IsNullOrWhiteSpace(op.PaymentOrderNumber)
+                && existingPayments.Any(p => !p.IsDeleted
+                    && string.Equals(p.PaymentOrderNumber?.Trim(), op.PaymentOrderNumber.Trim(), StringComparison.OrdinalIgnoreCase)))
+            {
+                duplicates++;
+                warnings.Add($"Платёжное поручение № {op.PaymentOrderNumber} уже зарегистрировано — операция {op.BankOperationId} пропущена.");
+                continue;
+            }
+
+            // Пустой номер не должен превращаться в пустую строку: уникальный
+            // индекс допускает несколько NULL, но не несколько значений ''.
+            string? orderNumber = string.IsNullOrWhiteSpace(op.PaymentOrderNumber)
+                ? null
+                : op.PaymentOrderNumber.Trim();
+
             var req = requests.FirstOrDefault(r =>
                 !r.IsDeleted
                 && ((op.PaymentRequestNumber != null && r.Number.Equals(op.PaymentRequestNumber, StringComparison.OrdinalIgnoreCase))
@@ -848,6 +939,8 @@ public class StatementImportService
                 warnings.Add($"Платёж {op.BankOperationId} ({op.Amount:N2} {op.Currency}) не сопоставлен с заявкой.");
                 continue;
             }
+
+            await EnsureBasisDocumentAsync(req, ct);
 
             if (req.Status == RequestStatus.Approved)
                 await _workflow.MarkExecutedAsync(req, ct);
@@ -868,7 +961,7 @@ public class StatementImportService
                 ExchangeRate = req.ExchangeRate,
                 AmountInByn = Math.Round(op.Amount * req.ExchangeRate, 4),
                 Status = "Reconciled",
-                PaymentOrderNumber = op.PaymentOrderNumber
+                PaymentOrderNumber = orderNumber
             };
             await _paymentRepo.AddAsync(payment, ct);
             existingPayments.Add(payment);

@@ -1,4 +1,5 @@
 using FinanveManager.Data.Models;
+using FinanveManager.Data.Services;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
@@ -400,6 +401,104 @@ public static class DbInitializer
         await db.SaveChangesAsync(ct);
     }
 
+    /// <summary>
+    /// Исправляет исторические нарушения целостности платёжных данных:
+    /// дубли номеров платёжных поручений и платежи без первичного документа.
+    /// Выполняется при запуске на уже существующей базе.
+    /// </summary>
+    private static async Task EnsurePaymentIntegrityAsync(AppDbContext db, CancellationToken ct)
+    {
+        if (!await db.Payments.AnyAsync(ct))
+            return;
+
+        var payments = await db.Payments
+            .Where(p => !p.IsDeleted)
+            .OrderBy(p => p.PaymentDate)
+            .ThenBy(p => p.CreatedAt)
+            .ToListAsync(ct);
+        var requests = await db.PaymentRequests.Where(r => !r.IsDeleted).ToListAsync(ct);
+        var contracts = await db.Contracts.Where(c => !c.IsDeleted).ToListAsync(ct);
+        var documents = await db.Documents.Where(d => !d.IsDeleted).ToListAsync(ct);
+
+        var usedNumbers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var counters = new Dictionary<DateTime, int>();
+        bool changed = false;
+
+        string NextNumber(DateTime date)
+        {
+            date = date.Date;
+            counters.TryGetValue(date, out int counter);
+            string prefix = $"ПП-{date:yyyyMMdd}-";
+            string candidate;
+            do
+            {
+                counter++;
+                candidate = prefix + counter.ToString("D4");
+            } while (usedNumbers.Contains(candidate));
+
+            counters[date] = counter;
+            return candidate;
+        }
+
+        void RememberNumber(string number, DateTime date)
+        {
+            date = date.Date;
+            string prefix = $"ПП-{date:yyyyMMdd}-";
+            if (number.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                && int.TryParse(number[prefix.Length..], out int sequence))
+            {
+                counters.TryGetValue(date, out int current);
+                if (sequence > current)
+                    counters[date] = sequence;
+            }
+        }
+
+        foreach (var payment in payments)
+        {
+            string? number = string.IsNullOrWhiteSpace(payment.PaymentOrderNumber)
+                ? null
+                : payment.PaymentOrderNumber.Trim();
+
+            if (number != null && usedNumbers.Add(number))
+            {
+                if (!string.Equals(payment.PaymentOrderNumber, number, StringComparison.Ordinal))
+                {
+                    payment.PaymentOrderNumber = number;
+                    changed = true;
+                }
+                RememberNumber(number, payment.PaymentDate);
+                continue;
+            }
+
+            string replacement = NextNumber(payment.PaymentDate);
+            usedNumbers.Add(replacement);
+            payment.PaymentOrderNumber = replacement;
+            changed = true;
+        }
+
+        var documentedRequestIds = documents
+            .Where(d => d.PaymentRequestId.HasValue)
+            .Select(d => d.PaymentRequestId!.Value)
+            .ToHashSet();
+
+        foreach (var payment in payments)
+        {
+            var request = requests.FirstOrDefault(r => r.Id == payment.PaymentRequestId);
+            if (request == null || documentedRequestIds.Contains(request.Id))
+                continue;
+
+            var contract = contracts.FirstOrDefault(c => c.Id == request.ContractId);
+            var document = BasisDocumentFactory.Create(request, contract);
+            document.Date = payment.PaymentDate.Date;
+            await db.Documents.AddAsync(document, ct);
+            documentedRequestIds.Add(request.Id);
+            changed = true;
+        }
+
+        if (changed)
+            await db.SaveChangesAsync(ct);
+    }
+
     private static async Task EnsureSqlViewsAsync(AppDbContext db, CancellationToken ct)
     {
         const string upgradeTablesSql = """
@@ -566,6 +665,10 @@ public static class DbInitializer
         // демонстрационными заявками, чтобы интерфейс прораба и снабженца был не пустым.
         await EnsureMaterialRequestDemoDataAsync(db, ct);
 
+        // Целостность платёжных данных: уникальные номера ПП и документ-основание
+        // у каждого платежа (исправляет данные, созданные старыми версиями).
+        await EnsurePaymentIntegrityAsync(db, ct);
+
         const string createViewSql = """
             IF OBJECT_ID('finance.vFreeLimit', 'V') IS NULL
             EXEC(N'
@@ -617,6 +720,15 @@ public static class DbInitializer
                 ) req ON req.ConstructionObjectId = co.Id AND req.CostItemId = ci.Id
                 WHERE p.IsDeleted = 0 AND ci.IsDeleted = 0 AND (lim.BudgetAmount IS NOT NULL OR obl.GrossObligations IS NOT NULL)
             ');
+            -- Номер платёжного поручения уникален в пределах базы: повтор невозможен
+            -- даже при параллельном проведении двух заявок.
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Payments_PaymentOrderNumber' AND object_id = OBJECT_ID(N'finance.Payments'))
+            BEGIN
+                IF COL_LENGTH(N'finance.Payments', N'PaymentOrderNumber') IS NOT NULL
+                    ALTER TABLE finance.Payments ALTER COLUMN PaymentOrderNumber NVARCHAR(50) NULL;
+                CREATE UNIQUE INDEX IX_Payments_PaymentOrderNumber ON finance.Payments (PaymentOrderNumber)
+                    WHERE PaymentOrderNumber IS NOT NULL AND IsDeleted = 0;
+            END
             """;
 
         await db.Database.ExecuteSqlRawAsync(createViewSql, ct);

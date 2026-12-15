@@ -1340,10 +1340,10 @@ public sealed class MainViewModel : ViewModelBase
     private async Task LoadLookupsAsync()
     {
         using var scope = _dbFactory.CreateScope();
-        var projects = await scope.Db.Projects.Where(p => !p.IsDeleted).OrderBy(p => p.Code).ToListAsync();
-        var objects = await scope.Db.ConstructionObjects.Where(o => !o.IsDeleted).OrderBy(o => o.Name).ToListAsync();
-        var contracts = await scope.Db.Contracts.Where(c => !c.IsDeleted && c.Direction == ContractDirection.SupplierSubcontractorOutgoing).OrderBy(c => c.Number).ToListAsync();
-        var costItems = await scope.Db.CostItems.Where(c => !c.IsDeleted).OrderBy(c => c.Code).ToListAsync();
+        var projects = await scope.Db.Projects.AsNoTracking().Where(p => !p.IsDeleted).OrderBy(p => p.Code).ToListAsync();
+        var objects = await scope.Db.ConstructionObjects.AsNoTracking().Where(o => !o.IsDeleted).OrderBy(o => o.Name).ToListAsync();
+        var contracts = await scope.Db.Contracts.AsNoTracking().Where(c => !c.IsDeleted && c.Direction == ContractDirection.SupplierSubcontractorOutgoing).OrderBy(c => c.Number).ToListAsync();
+        var costItems = await scope.Db.CostItems.AsNoTracking().Where(c => !c.IsDeleted).OrderBy(c => c.Code).ToListAsync();
 
         var prevBudgetPrj = BudgetProject?.Id;
         var prevRiskPrj = RiskProject?.Id;
@@ -1385,7 +1385,7 @@ public sealed class MainViewModel : ViewModelBase
 
         if (CanManageProjectsAndTeam)
         {
-            var activeUsers = await scope.Db.Users.Include(u => u.Role)
+            var activeUsers = await scope.Db.Users.AsNoTracking().Include(u => u.Role)
                 .Where(u => !u.IsDeleted && u.IsActive)
                 .OrderBy(u => u.FullName)
                 .ToListAsync();
@@ -1414,7 +1414,7 @@ public sealed class MainViewModel : ViewModelBase
 
         if (IsAdminRole)
         {
-            var roles = await scope.Db.Roles.Where(r => !r.IsDeleted).OrderBy(r => r.Code).ToListAsync();
+            var roles = await scope.Db.Roles.AsNoTracking().Where(r => !r.IsDeleted).OrderBy(r => r.Code).ToListAsync();
             RoleLookups.Clear();
             foreach (var r in roles) RoleLookups.Add(new LookupItem(r.Id, $"{r.Name} ({r.Code})"));
             NewUserRole ??= RoleLookups.FirstOrDefault();
@@ -1427,8 +1427,8 @@ public sealed class MainViewModel : ViewModelBase
         var forecasts = await BuildForecastRowsAsync(scope);
         var limits = await BuildFreeLimitRowsAsync(scope);
         var calDays = await ComputeCalendarAsync(scope, null, 90);
-        var notes = await scope.Db.Notifications.OrderBy(n => n.IsRead).ThenByDescending(n => n.CreatedAt).Take(12).ToListAsync();
-        var pendingReqs = await scope.Db.PaymentRequests
+        var notes = await scope.Db.Notifications.AsNoTracking().OrderBy(n => n.IsRead).ThenByDescending(n => n.CreatedAt).Take(12).ToListAsync();
+        var pendingReqs = await scope.Db.PaymentRequests.AsNoTracking()
             .Include(r => r.Contract)
             .Include(r => r.CostItem)
             .Where(r => !r.IsDeleted && (r.Status == RequestStatus.Blocked
@@ -1479,11 +1479,11 @@ public sealed class MainViewModel : ViewModelBase
         FreeLimits.Clear();
         foreach (var l in limits) FreeLimits.Add(l);
 
-        var projects = await scope.Db.Projects.Where(p => !p.IsDeleted).ToDictionaryAsync(p => p.Id);
-        var objects = await scope.Db.ConstructionObjects.Where(o => !o.IsDeleted).ToDictionaryAsync(o => o.Id);
-        var items = await scope.Db.CostItems.Where(c => !c.IsDeleted).ToDictionaryAsync(c => c.Id);
+        var projects = await scope.Db.Projects.AsNoTracking().Where(p => !p.IsDeleted).ToDictionaryAsync(p => p.Id);
+        var objects = await scope.Db.ConstructionObjects.AsNoTracking().Where(o => !o.IsDeleted).ToDictionaryAsync(o => o.Id);
+        var items = await scope.Db.CostItems.AsNoTracking().Where(c => !c.IsDeleted).ToDictionaryAsync(c => c.Id);
 
-        var versions = await scope.Db.BudgetVersions.Where(v => !v.IsDeleted)
+        var versions = await scope.Db.BudgetVersions.AsNoTracking().Where(v => !v.IsDeleted)
             .OrderBy(v => v.ProjectId).ThenByDescending(v => v.VersionNumber).ToListAsync();
         BudgetVersions.Clear();
         var vMap = new Dictionary<Guid, BudgetVersion>();
@@ -1496,7 +1496,7 @@ public sealed class MainViewModel : ViewModelBase
                 RussianLabels.BudgetVersionStatusName(v.Status), v.Comment ?? "—", v.RowVersion));
         }
 
-        var bLimits = await scope.Db.BudgetLimits.Where(l => !l.IsDeleted).ToListAsync();
+        var bLimits = await scope.Db.BudgetLimits.AsNoTracking().Where(l => !l.IsDeleted).ToListAsync();
         BudgetLimits.Clear();
         foreach (var l in bLimits)
         {
@@ -1519,7 +1519,7 @@ public sealed class MainViewModel : ViewModelBase
         SelectedDraftVersionLookup = DraftVersionLookups.FirstOrDefault(x => x.Id == prevDraftId)
             ?? DraftVersionLookups.FirstOrDefault();
 
-        var assignments = await scope.Db.ProjectAssignments
+        var assignments = await scope.Db.ProjectAssignments.AsNoTracking()
             .Include(a => a.User)
             .ThenInclude(u => u!.Role)
             .Where(a => !a.IsDeleted)
@@ -1546,7 +1546,7 @@ public sealed class MainViewModel : ViewModelBase
     private async Task LoadRequestsAsync()
     {
         using var scope = _dbFactory.CreateScope();
-        var query = scope.Db.PaymentRequests.Include(r => r.Contract).Include(r => r.CostItem).Where(r => !r.IsDeleted);
+        var query = scope.Db.PaymentRequests.AsNoTracking().Include(r => r.Contract).Include(r => r.CostItem).Where(r => !r.IsDeleted);
         if (!string.IsNullOrEmpty(SelectedRequestStatusFilter.Key) && Enum.TryParse<RequestStatus>(SelectedRequestStatusFilter.Key, out var st))
             query = query.Where(r => r.Status == st);
 
@@ -1571,7 +1571,7 @@ public sealed class MainViewModel : ViewModelBase
     private async Task LoadMaterialRequestsAsync()
     {
         using var scope = _dbFactory.CreateScope();
-        var list = await scope.Db.MaterialRequests
+        var list = await scope.Db.MaterialRequests.AsNoTracking()
             .Include(m => m.ConstructionObject)
             .Include(m => m.CostItem)
             .Include(m => m.Supplier)
@@ -1624,13 +1624,13 @@ public sealed class MainViewModel : ViewModelBase
         try
         {
             using var scope = _dbFactory.CreateScope();
-            var req = await scope.Db.PaymentRequests
+            var req = await scope.Db.PaymentRequests.AsNoTracking()
                 .Include(r => r.Contract)
                 .Include(r => r.CostItem)
                 .FirstOrDefaultAsync(r => r.Id == row.Id && !r.IsDeleted);
             if (req == null) return;
 
-            var docs = await scope.Db.Documents.Where(d => !d.IsDeleted && d.PaymentRequestId == req.Id).ToListAsync();
+            var docs = await scope.Db.Documents.AsNoTracking().Where(d => !d.IsDeleted && d.PaymentRequestId == req.Id).ToListAsync();
             var free = await scope.Budget.CalculateFreeLimitAsync(req.ConstructionObjectId, req.CostItemId);
             string docDesc = docs.Count > 0
                 ? string.Join(", ", docs.Select(d => $"{d.Type} №{d.Number} от {d.Date:dd.MM.yyyy}"))
@@ -1661,8 +1661,8 @@ public sealed class MainViewModel : ViewModelBase
     private async Task LoadSiteActsAsync()
     {
         using var scope = _dbFactory.CreateScope();
-        var objects = await scope.Db.ConstructionObjects.Where(o => !o.IsDeleted).ToDictionaryAsync(o => o.Id);
-        var stages = await scope.Db.WorkStages.Where(s => !s.IsDeleted).OrderBy(s => s.PlannedStartDate).ToListAsync();
+        var objects = await scope.Db.ConstructionObjects.AsNoTracking().Where(o => !o.IsDeleted).ToDictionaryAsync(o => o.Id);
+        var stages = await scope.Db.WorkStages.AsNoTracking().Where(s => !s.IsDeleted).OrderBy(s => s.PlannedStartDate).ToListAsync();
         WorkStages.Clear();
         foreach (var s in stages)
         {
@@ -1672,7 +1672,7 @@ public sealed class MainViewModel : ViewModelBase
                 s.PlannedValuePV, s.EarnedValueEV, s.ActualCostAC));
         }
 
-        var acts = await scope.Db.Documents
+        var acts = await scope.Db.Documents.AsNoTracking()
             .Where(d => !d.IsDeleted && (d.Type == DocumentType.ActS2 || d.Type == DocumentType.CertificateS3))
             .OrderByDescending(d => d.Date)
             .ToListAsync();
@@ -1689,11 +1689,11 @@ public sealed class MainViewModel : ViewModelBase
         foreach (var d in days.Where(x => x.DayIndex <= 10 || x.Inflows > 0 || x.Outflows > 0 || x.CashGap > 0))
             CalendarDays.Add(new CashDayGridRow(d.Date, d.DayIndex, d.OpeningBalance, d.Inflows, d.Outflows, d.ClosingBalance, d.CashGap));
 
-        var contracts = await scope.Db.Contracts
+        var contracts = await scope.Db.Contracts.AsNoTracking()
             .Where(c => !c.IsDeleted && (!filterId.HasValue || c.ProjectId == filterId.Value))
             .Select(c => c.Id).ToHashSetAsync();
 
-        var items = await scope.Db.ContractScheduleItems
+        var items = await scope.Db.ContractScheduleItems.AsNoTracking()
             .Where(s => !s.IsDeleted && !s.IsPaid && contracts.Contains(s.ContractId))
             .OrderBy(s => s.PlannedDate).ToListAsync();
         ScheduleItems.Clear();
@@ -1707,7 +1707,7 @@ public sealed class MainViewModel : ViewModelBase
     private async Task LoadContractsAsync()
     {
         using var scope = _dbFactory.CreateScope();
-        var contracts = await scope.Db.Contracts.Include(c => c.Obligations).Where(c => !c.IsDeleted).OrderBy(c => c.Number).ToListAsync();
+        var contracts = await scope.Db.Contracts.AsNoTracking().Include(c => c.Obligations).Where(c => !c.IsDeleted).OrderBy(c => c.Number).ToListAsync();
         Contracts.Clear();
         foreach (var c in contracts)
         {
@@ -1719,7 +1719,7 @@ public sealed class MainViewModel : ViewModelBase
                 gross, paid, c.EffectiveTotalAmount - gross));
         }
 
-        var advs = await scope.Db.Advances.Include(a => a.Contract).Where(a => !a.IsDeleted).OrderBy(a => a.DueDate).ToListAsync();
+        var advs = await scope.Db.Advances.AsNoTracking().Include(a => a.Contract).Where(a => !a.IsDeleted).OrderBy(a => a.DueDate).ToListAsync();
         var refDate = DateTime.Today;
         Advances.Clear();
         foreach (var a in advs)
@@ -1736,7 +1736,7 @@ public sealed class MainViewModel : ViewModelBase
     private async Task LoadSuppliersAsync()
     {
         using var scope = _dbFactory.CreateScope();
-        var suppliers = await scope.Db.Suppliers
+        var suppliers = await scope.Db.Suppliers.AsNoTracking()
             .Include(s => s.Offers)
             .Where(s => !s.IsDeleted)
             .OrderBy(s => s.Name)
@@ -1784,7 +1784,7 @@ public sealed class MainViewModel : ViewModelBase
     {
         using var scope = _dbFactory.CreateScope();
         var prjId = RiskProject?.Id ?? SeedIds.Project1;
-        var risks = await scope.Db.Risks.Where(r => !r.IsDeleted && r.ProjectId == prjId)
+        var risks = await scope.Db.Risks.AsNoTracking().Where(r => !r.IsDeleted && r.ProjectId == prjId)
             .OrderByDescending(r => r.Emv).ThenByDescending(r => r.IntegralScore).ToListAsync();
 
         Risks.Clear();
@@ -1885,8 +1885,8 @@ public sealed class MainViewModel : ViewModelBase
 
             case "ceo-critical-risks":
                 RCol1 = "Код"; RCol2 = "Проект"; RCol3 = "Событие"; RCol4 = "R / зона"; RCol5 = "EMV / остаточный"; RCol6 = "Владелец / статус";
-                var allProjects = await scope.Db.Projects.Where(p => !p.IsDeleted).ToDictionaryAsync(p => p.Id);
-                var criticalRisks = await scope.Db.Risks.Where(r => !r.IsDeleted).OrderByDescending(r => r.IntegralScore).ToListAsync();
+                var allProjects = await scope.Db.Projects.AsNoTracking().Where(p => !p.IsDeleted).ToDictionaryAsync(p => p.Id);
+                var criticalRisks = await scope.Db.Risks.AsNoTracking().Where(r => !r.IsDeleted).OrderByDescending(r => r.IntegralScore).ToListAsync();
                 ReportSubtitle = "Критические и высокие риски портфеля (R ≥ 10)";
                 foreach (var r in criticalRisks.Where(r => r.IntegralScore >= 10))
                 {
@@ -1911,7 +1911,7 @@ public sealed class MainViewModel : ViewModelBase
 
             case "risks-reserve-p80":
                 RCol1 = "Код"; RCol2 = "Событие"; RCol3 = "p / Ущерб C"; RCol4 = "Интеграл R"; RCol5 = "EMV / Остат."; RCol6 = "Владелец / Статус";
-                var risks = await scope.Db.Risks.Where(r => !r.IsDeleted).OrderByDescending(r => r.Emv).ToListAsync();
+                var risks = await scope.Db.Risks.AsNoTracking().Where(r => !r.IsDeleted).OrderByDescending(r => r.Emv).ToListAsync();
                 var summary = RiskCalculator.CalculatePortfolioSummary(risks);
                 ReportSubtitle = $"ΣEMV = {summary.TotalEmv:N2}, σ = {summary.Sigma:N2}, P80 = {summary.ReserveP80:N2} тыс. BYN";
                 foreach (var r in risks)
@@ -1920,8 +1920,8 @@ public sealed class MainViewModel : ViewModelBase
 
             case "contracts-advances":
                 RCol1 = "Договор"; RCol2 = "Контрагент"; RCol3 = "Аванс A"; RCol4 = "Зачтено Aисп"; RCol5 = "Aост (Kисп %)"; RCol6 = "Срок / Статус";
-                var contracts = await scope.Db.Contracts.Where(c => !c.IsDeleted).ToDictionaryAsync(c => c.Id);
-                var advs = await scope.Db.Advances.Where(a => !a.IsDeleted).OrderBy(a => a.DueDate).ToListAsync();
+                var contracts = await scope.Db.Contracts.AsNoTracking().Where(c => !c.IsDeleted).ToDictionaryAsync(c => c.Id);
+                var advs = await scope.Db.Advances.AsNoTracking().Where(a => !a.IsDeleted).OrderBy(a => a.DueDate).ToListAsync();
                 ReportSubtitle = "Контроль авансов Aост = A − Aисп";
                 foreach (var a in advs)
                 {
@@ -1932,7 +1932,7 @@ public sealed class MainViewModel : ViewModelBase
 
             case "payment-requests-violations":
                 RCol1 = "Номер"; RCol2 = "Тип"; RCol3 = "К оплате"; RCol4 = "Дата"; RCol5 = "Статус"; RCol6 = "Контроль / ЭЦП";
-                var reqs = await scope.Db.PaymentRequests.Where(r => !r.IsDeleted).OrderByDescending(r => r.CreatedAt).ToListAsync();
+                var reqs = await scope.Db.PaymentRequests.AsNoTracking().Where(r => !r.IsDeleted).OrderByDescending(r => r.CreatedAt).ToListAsync();
                 ReportSubtitle = "Реестр платёжных заявок и блокировок";
                 foreach (var r in reqs)
                     ReportRows.Add(new ReportRowView(r.Number, RussianLabels.RequestTypeName(r.Type), $"{r.PayableAmount:N2} {r.Currency}", r.PlannedPaymentDate.ToString("dd.MM.yyyy"), RussianLabels.RequestStatusName(r.Status), r.BlockReason ?? r.EdsSignatureThumbprint ?? r.Purpose ?? "—"));
@@ -1951,15 +1951,15 @@ public sealed class MainViewModel : ViewModelBase
     private async Task LoadAdminAsync()
     {
         using var scope = _dbFactory.CreateScope();
-        var users = await scope.Db.Users.Include(u => u.Role).Where(u => !u.IsDeleted).OrderBy(u => u.Login).ToListAsync();
+        var users = await scope.Db.Users.AsNoTracking().Include(u => u.Role).Where(u => !u.IsDeleted).OrderBy(u => u.Login).ToListAsync();
         Users.Clear();
         foreach (var u in users) Users.Add(u);
 
-        var rules = await scope.Db.NormRules.Where(n => !n.IsDeleted).OrderBy(n => n.Code).ToListAsync();
+        var rules = await scope.Db.NormRules.AsNoTracking().Where(n => !n.IsDeleted).OrderBy(n => n.Code).ToListAsync();
         NormRules.Clear();
         foreach (var n in rules) NormRules.Add(n);
 
-        var rates = await scope.Db.CurrencyRates.Where(c => !c.IsDeleted).OrderBy(c => c.Currency).ToListAsync();
+        var rates = await scope.Db.CurrencyRates.AsNoTracking().Where(c => !c.IsDeleted).OrderBy(c => c.Currency).ToListAsync();
         CurrencyRates.Clear();
         foreach (var c in rates) CurrencyRates.Add(c);
     }
@@ -2794,12 +2794,12 @@ public sealed class MainViewModel : ViewModelBase
     // Internal Builders
     private static async Task<List<ForecastGridRow>> BuildForecastRowsAsync(DataScope scope)
     {
-        var projects = await scope.Db.Projects.Where(p => !p.IsDeleted).OrderBy(p => p.Code).ToListAsync();
-        var objects = await scope.Db.ConstructionObjects.Where(o => !o.IsDeleted).ToListAsync();
-        var stages = await scope.Db.WorkStages.Where(s => !s.IsDeleted).ToListAsync();
-        var versions = await scope.Db.BudgetVersions.Where(v => !v.IsDeleted && v.Status == BudgetVersionStatus.Approved).ToListAsync();
-        var limits = await scope.Db.BudgetLimits.Where(l => !l.IsDeleted).ToListAsync();
-        var risks = await scope.Db.Risks.Where(r => !r.IsDeleted).ToListAsync();
+        var projects = await scope.Db.Projects.AsNoTracking().Where(p => !p.IsDeleted).OrderBy(p => p.Code).ToListAsync();
+        var objects = await scope.Db.ConstructionObjects.AsNoTracking().Where(o => !o.IsDeleted).ToListAsync();
+        var stages = await scope.Db.WorkStages.AsNoTracking().Where(s => !s.IsDeleted).ToListAsync();
+        var versions = await scope.Db.BudgetVersions.AsNoTracking().Where(v => !v.IsDeleted && v.Status == BudgetVersionStatus.Approved).ToListAsync();
+        var limits = await scope.Db.BudgetLimits.AsNoTracking().Where(l => !l.IsDeleted).ToListAsync();
+        var risks = await scope.Db.Risks.AsNoTracking().Where(r => !r.IsDeleted).ToListAsync();
 
         var list = new List<ForecastGridRow>();
         foreach (var p in projects)
@@ -2825,11 +2825,23 @@ public sealed class MainViewModel : ViewModelBase
 
     private static async Task<List<FreeLimitGridRow>> BuildFreeLimitRowsAsync(DataScope scope)
     {
-        var projects = await scope.Db.Projects.Where(p => !p.IsDeleted).ToDictionaryAsync(p => p.Id);
-        var objects = await scope.Db.ConstructionObjects.Where(o => !o.IsDeleted).ToListAsync();
-        var costItems = await scope.Db.CostItems.Where(c => !c.IsDeleted).OrderBy(c => c.Code).ToListAsync();
-        var limits = await scope.Db.BudgetLimits.Where(l => !l.IsDeleted).ToListAsync();
-        var obligations = await scope.Db.Obligations.Where(o => !o.IsDeleted).ToListAsync();
+        var projects = await scope.Db.Projects.AsNoTracking().Where(p => !p.IsDeleted).ToDictionaryAsync(p => p.Id);
+        var objects = await scope.Db.ConstructionObjects.AsNoTracking().Where(o => !o.IsDeleted).ToListAsync();
+        var costItems = await scope.Db.CostItems.AsNoTracking().Where(c => !c.IsDeleted).OrderBy(c => c.Code).ToListAsync();
+        var limits = await scope.Db.BudgetLimits.AsNoTracking().Where(l => !l.IsDeleted)
+            .Select(l => new { l.ConstructionObjectId, l.CostItemId }).ToListAsync();
+        var obligations = await scope.Db.Obligations.AsNoTracking().Where(o => !o.IsDeleted)
+            .Select(o => new { o.ConstructionObjectId, o.CostItemId }).ToListAsync();
+
+        var visibleObjectIds = objects.Where(o => projects.ContainsKey(o.ProjectId)).Select(o => o.Id).ToHashSet();
+        var activeCostItemIds = costItems.Select(c => c.Id).ToHashSet();
+        var pairs = limits
+            .Select(l => (l.ConstructionObjectId, l.CostItemId))
+            .Concat(obligations.Select(o => (o.ConstructionObjectId, o.CostItemId)))
+            .Where(p => visibleObjectIds.Contains(p.ConstructionObjectId) && activeCostItemIds.Contains(p.CostItemId))
+            .ToHashSet();
+
+        var results = await scope.Budget.CalculateFreeLimitsAsync(pairs);
 
         var rows = new List<FreeLimitGridRow>();
         foreach (var obj in objects)
@@ -2837,11 +2849,9 @@ public sealed class MainViewModel : ViewModelBase
             if (!projects.TryGetValue(obj.ProjectId, out var prj)) continue;
             foreach (var ci in costItems)
             {
-                if (!limits.Any(l => l.ConstructionObjectId == obj.Id && l.CostItemId == ci.Id)
-                    && !obligations.Any(o => o.ConstructionObjectId == obj.Id && o.CostItemId == ci.Id))
+                if (!results.TryGetValue((obj.Id, ci.Id), out var r))
                     continue;
 
-                var r = await scope.Budget.CalculateFreeLimitAsync(obj.Id, ci.Id);
                 rows.Add(new FreeLimitGridRow(prj.Code, obj.Name, ci.Code, ci.Name, r.ApprovedBudget, r.GrossObligations, r.PaidFact, r.SubmittedRequests, r.FreeLimit, r.ObligationRemainder));
             }
         }
@@ -2851,17 +2861,17 @@ public sealed class MainViewModel : ViewModelBase
     private static async Task<List<CashDayForecast>> ComputeCalendarAsync(DataScope scope, Guid? projectId, int horizonDays)
     {
         var startDate = DateTime.Today;
-        var projects = await scope.Db.Projects.Where(p => !p.IsDeleted).ToListAsync();
+        var projects = await scope.Db.Projects.AsNoTracking().Where(p => !p.IsDeleted).ToListAsync();
         var sel = projectId.HasValue ? projects.Where(p => p.Id == projectId.Value).ToList() : projects;
         var selIds = sel.Select(p => p.Id).ToHashSet();
 
-        var contractIds = await scope.Db.Contracts
+        var contractIds = await scope.Db.Contracts.AsNoTracking()
             .Where(c => !c.IsDeleted && c.ProjectId.HasValue && selIds.Contains(c.ProjectId.Value))
             .Select(c => c.Id).ToHashSetAsync();
 
-        var schedule = await scope.Db.ContractScheduleItems
+        var schedule = await scope.Db.ContractScheduleItems.AsNoTracking()
             .Where(s => !s.IsDeleted && !s.IsPaid && contractIds.Contains(s.ContractId)).ToListAsync();
-        var reqs = await scope.Db.PaymentRequests
+        var reqs = await scope.Db.PaymentRequests.AsNoTracking()
             .Where(r => !r.IsDeleted && selIds.Contains(r.ProjectId)
                         && (r.Status == RequestStatus.PendingApproval || r.Status == RequestStatus.ApprovedByManagement || r.Status == RequestStatus.Approved))
             .ToListAsync();

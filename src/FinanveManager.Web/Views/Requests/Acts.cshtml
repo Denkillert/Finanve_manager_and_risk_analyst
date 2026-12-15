@@ -113,7 +113,7 @@
 <div class="card">
     <div class="card-header">
         <h3 class="card-title">Зарегистрированные акты С-2 и справки С-3</h3>
-        <span class="muted">Найдено: <strong>@Model.Acts.Count</strong> из @Model.TotalActs</span>
+        <span class="muted">Показано: <strong>@Model.Acts.Count</strong> из @Model.TotalActs</span>
     </div>
 
     <form method="get" asp-controller="Requests" asp-action="Acts" class="filter-panel">
@@ -134,7 +134,7 @@
         <div class="filter-actions">
             <button type="submit" class="btn btn-sm">Применить</button>
             <a class="filter-reset" asp-controller="Requests" asp-action="Acts">Сбросить</a>
-            <span class="filter-count">Актов: <b>@Model.Acts.Count</b> из @Model.TotalActs</span>
+            <span class="filter-count">Найдено: <b>@Model.TotalActs</b></span>
         </div>
     </form>
 
@@ -185,6 +185,29 @@
             </tbody>
         </table>
     </div>
+    @if (Model.TotalPages > 1)
+    {
+        var fromPage = Math.Max(1, Model.Page - 2);
+        var toPage = Math.Min(Model.TotalPages, Model.Page + 2);
+        <nav style="display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:14px" aria-label="Страницы реестра актов">
+            @if (Model.Page > 1)
+            {
+                <a class="btn btn-outline btn-sm" asp-controller="Requests" asp-action="Acts"
+                   asp-route-q="@Model.Query" asp-route-projectId="@Model.ProjectId" asp-route-page="@(Model.Page - 1)">← Назад</a>
+            }
+            @for (int p = fromPage; p <= toPage; p++)
+            {
+                <a class="btn @(p == Model.Page ? "" : "btn-outline") btn-sm" asp-controller="Requests" asp-action="Acts"
+                   asp-route-q="@Model.Query" asp-route-projectId="@Model.ProjectId" asp-route-page="@p">@p</a>
+            }
+            @if (Model.Page < Model.TotalPages)
+            {
+                <a class="btn btn-outline btn-sm" asp-controller="Requests" asp-action="Acts"
+                   asp-route-q="@Model.Query" asp-route-projectId="@Model.ProjectId" asp-route-page="@(Model.Page + 1)">Вперёд →</a>
+            }
+            <span class="muted">Страница @Model.Page из @Model.TotalPages</span>
+        </nav>
+    }
 </div>
 
 @section Scripts {

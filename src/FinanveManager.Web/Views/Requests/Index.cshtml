@@ -18,8 +18,8 @@
     </div>
     <div class="intro-chips">
         <span class="chip">Материальные заявки: @Model.MaterialRequests.Count</span>
-        <span class="chip">Платёжные заявки: @Model.Requests.Count</span>
-        <span class="chip">Акты: @Model.Acts.Count</span>
+        <span class="chip">Платёжные заявки: @Model.TotalCount</span>
+        <span class="chip">Акты: @Model.TotalActs</span>
     </div>
 </div>
 
@@ -196,10 +196,10 @@
     </div>
 }
 
-<div class="card">
+<div class="card" id="requests">
     <div class="card-header">
         <h3 class="card-title">@(isPm ? "Платёжные заявки по моим проектам" : "Реестр платёжных заявок")</h3>
-        <span class="muted">Найдено: <strong>@Model.Requests.Count</strong> из @Model.TotalCount</span>
+        <span class="muted">Показано: <strong>@Model.Requests.Count</strong> из @Model.FilteredCount</span>
     </div>
 
     <form method="get" asp-controller="Requests" asp-action="Index" class="filter-panel">
@@ -238,7 +238,7 @@
         <div class="filter-actions">
             <button type="submit" class="btn btn-sm">Применить</button>
             <a class="filter-reset" asp-controller="Requests" asp-action="Index">Сбросить</a>
-            <span class="filter-count">Найдено: <b>@Model.Requests.Count</b> из @Model.TotalCount</span>
+            <span class="filter-count">Найдено: <b>@Model.FilteredCount</b></span>
         </div>
     </form>
 
@@ -336,6 +336,35 @@
             </tbody>
         </table>
     </div>
+    @if (Model.TotalPages > 1)
+    {
+        var fromPage = Math.Max(1, Model.Page - 2);
+        var toPage = Math.Min(Model.TotalPages, Model.Page + 2);
+        <nav style="display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:14px" aria-label="Страницы реестра заявок">
+            @if (Model.Page > 1)
+            {
+                <a class="btn btn-outline btn-sm" asp-controller="Requests" asp-action="Index"
+                   asp-route-q="@Model.Query" asp-route-projectId="@Model.ProjectId" asp-route-status="@Model.StatusFilter"
+                   asp-route-dateFrom="@Model.DateFrom?.ToString("yyyy-MM-dd")" asp-route-dateTo="@Model.DateTo?.ToString("yyyy-MM-dd")"
+                   asp-route-requestPage="@(Model.Page - 1)" asp-route-actsPage="@Model.ActsPage" asp-fragment="requests">← Назад</a>
+            }
+            @for (int p = fromPage; p <= toPage; p++)
+            {
+                <a class="btn @(p == Model.Page ? "" : "btn-outline") btn-sm" asp-controller="Requests" asp-action="Index"
+                   asp-route-q="@Model.Query" asp-route-projectId="@Model.ProjectId" asp-route-status="@Model.StatusFilter"
+                   asp-route-dateFrom="@Model.DateFrom?.ToString("yyyy-MM-dd")" asp-route-dateTo="@Model.DateTo?.ToString("yyyy-MM-dd")"
+                   asp-route-requestPage="@p" asp-route-actsPage="@Model.ActsPage" asp-fragment="requests">@p</a>
+            }
+            @if (Model.Page < Model.TotalPages)
+            {
+                <a class="btn btn-outline btn-sm" asp-controller="Requests" asp-action="Index"
+                   asp-route-q="@Model.Query" asp-route-projectId="@Model.ProjectId" asp-route-status="@Model.StatusFilter"
+                   asp-route-dateFrom="@Model.DateFrom?.ToString("yyyy-MM-dd")" asp-route-dateTo="@Model.DateTo?.ToString("yyyy-MM-dd")"
+                   asp-route-requestPage="@(Model.Page + 1)" asp-route-actsPage="@Model.ActsPage" asp-fragment="requests">Вперёд →</a>
+            }
+            <span class="muted">Страница @Model.Page из @Model.TotalPages</span>
+        </nav>
+    }
 </div>
 
 <div class="grid-2 grid-stack">
@@ -430,7 +459,7 @@
         </div>
     }
 
-    <div class="card">
+    <div class="card" id="acts">
         <div class="card-header">
             <div>
                 <h3 class="card-title">Акты С-2 и справки С-3</h3>
@@ -524,7 +553,7 @@
                 <input type="search" data-live-filter="#requests-acts-table" data-live-count="#requests-acts-count" placeholder="Номер акта или описание работ..." />
             </div>
             <div class="filter-actions">
-                <span class="filter-count">Актов: <b id="requests-acts-count">@Model.Acts.Count</b> из @Model.Acts.Count</span>
+                <span class="filter-count">Показано: <b id="requests-acts-count">@Model.Acts.Count</b> из @Model.TotalActs</span>
             </div>
         </form>
         <div class="table-wrap">
@@ -576,6 +605,35 @@
                 </tbody>
             </table>
         </div>
+        @if (Model.ActsTotalPages > 1)
+        {
+            var fromActsPage = Math.Max(1, Model.ActsPage - 2);
+            var toActsPage = Math.Min(Model.ActsTotalPages, Model.ActsPage + 2);
+            <nav style="display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:14px" aria-label="Страницы реестра актов">
+                @if (Model.ActsPage > 1)
+                {
+                    <a class="btn btn-outline btn-sm" asp-controller="Requests" asp-action="Index"
+                       asp-route-q="@Model.Query" asp-route-projectId="@Model.ProjectId" asp-route-status="@Model.StatusFilter"
+                       asp-route-dateFrom="@Model.DateFrom?.ToString("yyyy-MM-dd")" asp-route-dateTo="@Model.DateTo?.ToString("yyyy-MM-dd")"
+                       asp-route-requestPage="@Model.Page" asp-route-actsPage="@(Model.ActsPage - 1)" asp-fragment="acts">← Назад</a>
+                }
+                @for (int p = fromActsPage; p <= toActsPage; p++)
+                {
+                    <a class="btn @(p == Model.ActsPage ? "" : "btn-outline") btn-sm" asp-controller="Requests" asp-action="Index"
+                       asp-route-q="@Model.Query" asp-route-projectId="@Model.ProjectId" asp-route-status="@Model.StatusFilter"
+                       asp-route-dateFrom="@Model.DateFrom?.ToString("yyyy-MM-dd")" asp-route-dateTo="@Model.DateTo?.ToString("yyyy-MM-dd")"
+                       asp-route-requestPage="@Model.Page" asp-route-actsPage="@p" asp-fragment="acts">@p</a>
+                }
+                @if (Model.ActsPage < Model.ActsTotalPages)
+                {
+                    <a class="btn btn-outline btn-sm" asp-controller="Requests" asp-action="Index"
+                       asp-route-q="@Model.Query" asp-route-projectId="@Model.ProjectId" asp-route-status="@Model.StatusFilter"
+                       asp-route-dateFrom="@Model.DateFrom?.ToString("yyyy-MM-dd")" asp-route-dateTo="@Model.DateTo?.ToString("yyyy-MM-dd")"
+                       asp-route-requestPage="@Model.Page" asp-route-actsPage="@(Model.ActsPage + 1)" asp-fragment="acts">Вперёд →</a>
+                }
+                <span class="muted">Страница @Model.ActsPage из @Model.ActsTotalPages</span>
+            </nav>
+        }
     </div>
 </div>
 

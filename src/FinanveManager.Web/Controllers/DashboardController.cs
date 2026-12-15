@@ -27,11 +27,11 @@ public class DashboardController : Controller
         var forecasts = await WebPortfolioHelper.BuildForecastsAsync(_db, ct);
         var limits = await WebPortfolioHelper.BuildFreeLimitsAsync(_db, _budgetService, ct);
         var calendar = await WebPortfolioHelper.BuildCalendarAsync(_db, null, 90, ct);
-        var pending = await _db.PaymentRequests
+        var pending = await _db.PaymentRequests.AsNoTracking()
             .Where(r => !r.IsDeleted && (r.Status == RequestStatus.Blocked || r.Status == RequestStatus.PendingApproval || r.Status == RequestStatus.Approved))
             .OrderByDescending(r => r.CreatedAt)
             .ToListAsync(ct);
-        var notifications = await _db.Notifications
+        var notifications = await _db.Notifications.AsNoTracking()
             .OrderBy(n => n.IsRead)
             .ThenByDescending(n => n.CreatedAt)
             .Take(12)

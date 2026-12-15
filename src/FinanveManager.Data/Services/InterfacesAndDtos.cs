@@ -99,6 +99,14 @@ public interface IPaymentRequestService
 public interface IBudgetService
 {
     Task<FreeLimitResult> CalculateFreeLimitAsync(Guid constructionObjectId, Guid costItemId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Пакетный расчёт свободного лимита по нескольким парам «объект / статья затрат»
+    /// за фиксированное число запросов к БД (без N+1).
+    /// </summary>
+    Task<Dictionary<(Guid ConstructionObjectId, Guid CostItemId), FreeLimitResult>> CalculateFreeLimitsAsync(
+        IEnumerable<(Guid ConstructionObjectId, Guid CostItemId)> pairs, CancellationToken ct = default);
+
     Task<BudgetVersion> CreateNewVersionAsync(Guid projectId, string comment, Guid userId, string userLogin, CancellationToken ct = default);
     Task<BudgetVersion> ApproveVersionAsync(Guid versionId, byte[] rowVersion, Guid userId, string userLogin, CancellationToken ct = default);
 }

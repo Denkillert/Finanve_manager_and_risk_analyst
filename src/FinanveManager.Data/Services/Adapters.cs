@@ -616,6 +616,7 @@ public sealed class DataScope : IAsyncDisposable, IDisposable
 
         Auth = new AuthService(db, Audit);
         Budget = new BudgetService(
+            db,
             new EfRepository<BudgetVersion>(db),
             new EfRepository<BudgetLimit>(db),
             new EfRepository<Obligation>(db),

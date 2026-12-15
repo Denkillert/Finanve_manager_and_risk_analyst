@@ -41,9 +41,9 @@ public class ProjectsController : Controller
         var (uid, _, role) = CurrentUser();
         var allowedIds = await WebPortfolioHelper.GetVisibleProjectIdsAsync(_db, role, uid, ct);
 
-        var objQuery = _db.ConstructionObjects.Where(o => !o.IsDeleted);
-        var verQuery = _db.BudgetVersions.Where(v => !v.IsDeleted);
-        var assignQuery = _db.ProjectAssignments.Include(a => a.User).Where(a => !a.IsDeleted);
+        var objQuery = _db.ConstructionObjects.AsNoTracking().Where(o => !o.IsDeleted);
+        var verQuery = _db.BudgetVersions.AsNoTracking().Where(v => !v.IsDeleted);
+        var assignQuery = _db.ProjectAssignments.AsNoTracking().Include(a => a.User).Where(a => !a.IsDeleted);
         if (allowedIds != null)
         {
             objQuery = objQuery.Where(o => allowedIds.Contains(o.ProjectId));
@@ -61,11 +61,11 @@ public class ProjectsController : Controller
             Query = q?.Trim(),
             Projects = await WebPortfolioHelper.BuildForecastsAsync(_db, ct, allowedIds),
             Objects = visibleObjects,
-            Stages = await _db.WorkStages.Where(s => !s.IsDeleted && visibleObjIds.Contains(s.ConstructionObjectId)).ToListAsync(ct),
-            CostItems = await _db.CostItems.Where(c => !c.IsDeleted).OrderBy(c => c.Code).ToListAsync(ct),
+            Stages = await _db.WorkStages.AsNoTracking().Where(s => !s.IsDeleted && visibleObjIds.Contains(s.ConstructionObjectId)).ToListAsync(ct),
+            CostItems = await _db.CostItems.AsNoTracking().Where(c => !c.IsDeleted).OrderBy(c => c.Code).ToListAsync(ct),
             FreeLimits = await WebPortfolioHelper.BuildFreeLimitsAsync(_db, _budgetService, ct, allowedIds),
             BudgetVersions = visibleVersions,
-            BudgetLimits = await _db.BudgetLimits.Where(l => !l.IsDeleted && visibleVersionIds.Contains(l.BudgetVersionId)).ToListAsync(ct),
+            BudgetLimits = await _db.BudgetLimits.AsNoTracking().Where(l => !l.IsDeleted && visibleVersionIds.Contains(l.BudgetVersionId)).ToListAsync(ct),
             Assignments = await assignQuery.OrderByDescending(a => a.IsPrimaryManager).ThenBy(a => a.ProjectRole).ToListAsync(ct)
         };
 

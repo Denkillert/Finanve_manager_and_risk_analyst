@@ -131,6 +131,7 @@ public class AdvancePolicy : IAdvancePolicy
 
 public class BudgetService : IBudgetService
 {
+    private readonly AppDbContext _db;
     private readonly IRepository<BudgetVersion> _versionRepo;
     private readonly IRepository<BudgetLimit> _limitRepo;
     private readonly IRepository<Obligation> _obligationRepo;
@@ -140,6 +141,7 @@ public class BudgetService : IBudgetService
     private readonly IUnitOfWork _unitOfWork;
 
     public BudgetService(
+        AppDbContext db,
         IRepository<BudgetVersion> versionRepo,
         IRepository<BudgetLimit> limitRepo,
         IRepository<Obligation> obligationRepo,
@@ -148,6 +150,7 @@ public class BudgetService : IBudgetService
         IAuditService auditService,
         IUnitOfWork unitOfWork)
     {
+        _db = db;
         _versionRepo = versionRepo;
         _limitRepo = limitRepo;
         _obligationRepo = obligationRepo;
@@ -160,36 +163,112 @@ public class BudgetService : IBudgetService
     public async Task<FreeLimitResult> CalculateFreeLimitAsync(
         Guid constructionObjectId, Guid costItemId, CancellationToken ct = default)
     {
-        var obj = await _objectRepo.GetByIdAsync(constructionObjectId, ct)
-            ?? throw new DomainException("Объект строительства не найден.");
+        var map = await CalculateFreeLimitsAsync([(constructionObjectId, costItemId)], ct);
+        return map.TryGetValue((constructionObjectId, costItemId), out var result)
+            ? result
+            : throw new DomainException("Объект строительства не найден.");
+    }
 
-        var approvedVersion = (await _versionRepo.GetAllAsync(ct))
-            .Where(v => !v.IsDeleted && v.ProjectId == obj.ProjectId && v.Status == BudgetVersionStatus.Approved)
-            .OrderByDescending(v => v.VersionNumber)
-            .FirstOrDefault();
+    public async Task<Dictionary<(Guid ConstructionObjectId, Guid CostItemId), FreeLimitResult>> CalculateFreeLimitsAsync(
+        IEnumerable<(Guid ConstructionObjectId, Guid CostItemId)> pairs, CancellationToken ct = default)
+    {
+        var result = new Dictionary<(Guid ConstructionObjectId, Guid CostItemId), FreeLimitResult>();
+        var keys = pairs.Distinct().ToList();
+        if (keys.Count == 0)
+            return result;
 
-        decimal budgetB = 0m;
-        if (approvedVersion != null)
+        var objectIds = keys.Select(k => k.ConstructionObjectId).Distinct().ToList();
+        var costItemIds = keys.Select(k => k.CostItemId).Distinct().ToList();
+
+        // Только объекты из запроса, без отслеживания изменений.
+        var objects = await _db.ConstructionObjects.AsNoTracking()
+            .Where(o => !o.IsDeleted && objectIds.Contains(o.Id))
+            .Select(o => new { o.Id, o.ProjectId })
+            .ToDictionaryAsync(o => o.Id, o => o.ProjectId, ct);
+
+        if (objects.Count == 0)
+            return result;
+
+        var projectIds = objects.Values.Distinct().ToList();
+
+        // Последняя утверждённая версия бюджета по каждому проекту.
+        var approvedVersions = await _db.BudgetVersions.AsNoTracking()
+            .Where(v => !v.IsDeleted && v.Status == BudgetVersionStatus.Approved && projectIds.Contains(v.ProjectId))
+            .Select(v => new { v.Id, v.ProjectId, v.VersionNumber })
+            .ToListAsync(ct);
+
+        var approvedVersionByProject = approvedVersions
+            .GroupBy(v => v.ProjectId)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(v => v.VersionNumber).First().Id);
+        var approvedVersionIds = approvedVersionByProject.Values.Distinct().ToList();
+
+        var budgetByKey = new Dictionary<(Guid VersionId, Guid ObjectId, Guid CostItemId), decimal>();
+        if (approvedVersionIds.Count > 0)
         {
-            budgetB = (await _limitRepo.GetAllAsync(ct))
-                .Where(l => !l.IsDeleted && l.BudgetVersionId == approvedVersion.Id
-                            && l.ConstructionObjectId == constructionObjectId && l.CostItemId == costItemId)
-                .Sum(l => l.Amount);
+            var limitRows = await _db.BudgetLimits.AsNoTracking()
+                .Where(l => !l.IsDeleted && approvedVersionIds.Contains(l.BudgetVersionId))
+                .Select(l => new { l.BudgetVersionId, l.ConstructionObjectId, l.CostItemId, l.Amount })
+                .ToListAsync(ct);
+            foreach (var l in limitRows)
+            {
+                var k = (l.BudgetVersionId, l.ConstructionObjectId, l.CostItemId);
+                budgetByKey[k] = budgetByKey.GetValueOrDefault(k) + l.Amount;
+            }
         }
 
-        var obligations = (await _obligationRepo.GetAllAsync(ct))
-            .Where(o => !o.IsDeleted && o.ConstructionObjectId == constructionObjectId && o.CostItemId == costItemId)
-            .ToList();
+        var obligationRows = await _db.Obligations.AsNoTracking()
+            .Where(o => !o.IsDeleted && objectIds.Contains(o.ConstructionObjectId))
+            .Select(o => new { o.ConstructionObjectId, o.CostItemId, o.GrossAmount, o.PaidAmount })
+            .ToListAsync(ct);
 
-        decimal grossO = obligations.Sum(o => o.GrossAmount);
-        decimal paidF = obligations.Sum(o => o.PaidAmount);
+        var obligationsByKey = new Dictionary<(Guid ObjectId, Guid CostItemId), (decimal Gross, decimal Paid)>();
+        foreach (var o in obligationRows)
+        {
+            var k = (o.ConstructionObjectId, o.CostItemId);
+            var current = obligationsByKey.GetValueOrDefault(k);
+            obligationsByKey[k] = (current.Gross + o.GrossAmount, current.Paid + o.PaidAmount);
+        }
 
-        decimal submittedQ = (await _requestRepo.GetAllAsync(ct))
-            .Where(r => !r.IsDeleted && r.ConstructionObjectId == constructionObjectId && r.CostItemId == costItemId
-                        && r.Status is RequestStatus.UnderReview or RequestStatus.Blocked or RequestStatus.PendingApproval or RequestStatus.ApprovedByManagement or RequestStatus.Approved)
-            .Sum(r => r.AmountInByn);
+        var submittedStatuses = new[]
+        {
+            RequestStatus.UnderReview,
+            RequestStatus.Blocked,
+            RequestStatus.PendingApproval,
+            RequestStatus.ApprovedByManagement,
+            RequestStatus.Approved
+        };
+        var requestRows = await _db.PaymentRequests.AsNoTracking()
+            .Where(r => !r.IsDeleted
+                        && objectIds.Contains(r.ConstructionObjectId)
+                        && costItemIds.Contains(r.CostItemId)
+                        && submittedStatuses.Contains(r.Status))
+            .Select(r => new { r.ConstructionObjectId, r.CostItemId, r.AmountInByn })
+            .ToListAsync(ct);
 
-        return FinancialCalculator.CalculateFreeLimit(budgetB, grossO, paidF, submittedQ);
+        var submittedByKey = new Dictionary<(Guid ObjectId, Guid CostItemId), decimal>();
+        foreach (var r in requestRows)
+        {
+            var k = (r.ConstructionObjectId, r.CostItemId);
+            submittedByKey[k] = submittedByKey.GetValueOrDefault(k) + r.AmountInByn;
+        }
+
+        foreach (var (objectId, costItemId) in keys)
+        {
+            if (!objects.TryGetValue(objectId, out var projectId))
+                continue;
+
+            decimal budgetB = 0m;
+            if (approvedVersionByProject.TryGetValue(projectId, out var versionId))
+                budgetB = budgetByKey.GetValueOrDefault((versionId, objectId, costItemId));
+
+            var obligations = obligationsByKey.GetValueOrDefault((objectId, costItemId));
+            decimal submittedQ = submittedByKey.GetValueOrDefault((objectId, costItemId));
+
+            result[(objectId, costItemId)] = FinancialCalculator.CalculateFreeLimit(
+                budgetB, obligations.Gross, obligations.Paid, submittedQ);
+        }
+
+        return result;
     }
 
     public async Task<BudgetVersion> CreateNewVersionAsync(

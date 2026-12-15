@@ -30,12 +30,12 @@ public static class WebPortfolioHelper
         if (allowedProjectIds != null)
             query = query.Where(p => allowedProjectIds.Contains(p.Id));
 
-        var projects = await query.OrderBy(p => p.Code).ToListAsync(ct);
-        var objects = await db.ConstructionObjects.Where(o => !o.IsDeleted).ToListAsync(ct);
-        var stages = await db.WorkStages.Where(s => !s.IsDeleted).ToListAsync(ct);
-        var versions = await db.BudgetVersions.Where(v => !v.IsDeleted && v.Status == BudgetVersionStatus.Approved).ToListAsync(ct);
-        var limits = await db.BudgetLimits.Where(l => !l.IsDeleted).ToListAsync(ct);
-        var risks = await db.Risks.Where(r => !r.IsDeleted).ToListAsync(ct);
+        var projects = await query.AsNoTracking().OrderBy(p => p.Code).ToListAsync(ct);
+        var objects = await db.ConstructionObjects.AsNoTracking().Where(o => !o.IsDeleted).ToListAsync(ct);
+        var stages = await db.WorkStages.AsNoTracking().Where(s => !s.IsDeleted).ToListAsync(ct);
+        var versions = await db.BudgetVersions.AsNoTracking().Where(v => !v.IsDeleted && v.Status == BudgetVersionStatus.Approved).ToListAsync(ct);
+        var limits = await db.BudgetLimits.AsNoTracking().Where(l => !l.IsDeleted).ToListAsync(ct);
+        var risks = await db.Risks.AsNoTracking().Where(r => !r.IsDeleted).ToListAsync(ct);
 
         var result = new List<ProjectForecastItem>();
         foreach (var project in projects)
@@ -77,23 +77,34 @@ public static class WebPortfolioHelper
         if (allowedProjectIds != null)
             projQuery = projQuery.Where(p => allowedProjectIds.Contains(p.Id));
 
-        var projects = await projQuery.ToDictionaryAsync(p => p.Id, ct);
-        var objects = await db.ConstructionObjects.Where(o => !o.IsDeleted).ToListAsync(ct);
-        var costItems = await db.CostItems.Where(c => !c.IsDeleted).OrderBy(c => c.Code).ToListAsync(ct);
-        var limits = await db.BudgetLimits.Where(l => !l.IsDeleted).ToListAsync(ct);
-        var obligations = await db.Obligations.Where(o => !o.IsDeleted).ToListAsync(ct);
+        var projects = await projQuery.AsNoTracking().ToDictionaryAsync(p => p.Id, ct);
+        var objects = await db.ConstructionObjects.AsNoTracking().Where(o => !o.IsDeleted).ToListAsync(ct);
+        var costItems = await db.CostItems.AsNoTracking().Where(c => !c.IsDeleted).OrderBy(c => c.Code).ToListAsync(ct);
+        var limits = await db.BudgetLimits.AsNoTracking().Where(l => !l.IsDeleted).Select(l => new { l.ConstructionObjectId, l.CostItemId }).ToListAsync(ct);
+        var obligations = await db.Obligations.AsNoTracking().Where(o => !o.IsDeleted).Select(o => new { o.ConstructionObjectId, o.CostItemId }).ToListAsync(ct);
 
+        var visibleObjectIds = objects
+            .Where(o => projects.ContainsKey(o.ProjectId))
+            .Select(o => o.Id)
+            .ToHashSet();
+        var activeCostItemIds = costItems.Select(c => c.Id).ToHashSet();
+
+        var candidatePairs = limits
+            .Select(l => (l.ConstructionObjectId, l.CostItemId))
+            .Concat(obligations.Select(o => (o.ConstructionObjectId, o.CostItemId)))
+            .Where(p => visibleObjectIds.Contains(p.ConstructionObjectId) && activeCostItemIds.Contains(p.CostItemId))
+            .ToHashSet();
+
+        var results = await budgetService.CalculateFreeLimitsAsync(candidatePairs, ct);
         var rows = new List<FreeLimitRowItem>();
         foreach (var obj in objects)
         {
             if (!projects.TryGetValue(obj.ProjectId, out var proj)) continue;
             foreach (var item in costItems)
             {
-                if (!limits.Any(l => l.ConstructionObjectId == obj.Id && l.CostItemId == item.Id)
-                    && !obligations.Any(o => o.ConstructionObjectId == obj.Id && o.CostItemId == item.Id))
+                if (!results.TryGetValue((obj.Id, item.Id), out var res))
                     continue;
 
-                var res = await budgetService.CalculateFreeLimitAsync(obj.Id, item.Id, ct);
                 rows.Add(new FreeLimitRowItem
                 {
                     ProjectCode = proj.Code,
@@ -114,7 +125,7 @@ public static class WebPortfolioHelper
         AppDbContext db, Guid? projectId, int horizonDays = 90, CancellationToken ct = default)
     {
         var startDate = DateTime.Today;
-        var projects = await db.Projects.Where(p => !p.IsDeleted).OrderBy(p => p.Code).ToListAsync(ct);
+        var projects = await db.Projects.AsNoTracking().Where(p => !p.IsDeleted).OrderBy(p => p.Code).ToListAsync(ct);
         var selectedProjects = projectId.HasValue
             ? projects.Where(p => p.Id == projectId.Value).ToList()
             : projects;
@@ -123,17 +134,17 @@ public static class WebPortfolioHelper
         decimal minCash = selectedProjects.Sum(p => p.MinCashBalance);
         var selectedIds = selectedProjects.Select(p => p.Id).ToHashSet();
 
-        var contracts = await db.Contracts
+        var contracts = await db.Contracts.AsNoTracking()
             .Where(c => !c.IsDeleted && c.ProjectId.HasValue && selectedIds.Contains(c.ProjectId.Value))
             .ToListAsync(ct);
         var contractIds = contracts.Select(c => c.Id).ToHashSet();
 
-        var scheduleItems = await db.ContractScheduleItems
+        var scheduleItems = await db.ContractScheduleItems.AsNoTracking()
             .Where(s => !s.IsDeleted && !s.IsPaid && contractIds.Contains(s.ContractId))
             .OrderBy(s => s.PlannedDate)
             .ToListAsync(ct);
 
-        var pendingRequests = await db.PaymentRequests
+        var pendingRequests = await db.PaymentRequests.AsNoTracking()
             .Where(r => !r.IsDeleted && selectedIds.Contains(r.ProjectId)
                         && (r.Status == RequestStatus.PendingApproval
                             || r.Status == RequestStatus.ApprovedByManagement
@@ -191,7 +202,7 @@ public static class WebPortfolioHelper
 
             case "risks-reserve-p80":
             {
-                var risks = await db.Risks.Where(r => !r.IsDeleted).OrderByDescending(r => r.Emv).ToListAsync(ct);
+                var risks = await db.Risks.AsNoTracking().Where(r => !r.IsDeleted).OrderByDescending(r => r.Emv).ToListAsync(ct);
                 var summary = RiskCalculator.CalculatePortfolioSummary(risks);
                 return new ReportGridModel
                 {
@@ -213,8 +224,8 @@ public static class WebPortfolioHelper
 
             case "contracts-advances":
             {
-                var contracts = await db.Contracts.Where(c => !c.IsDeleted).ToDictionaryAsync(c => c.Id, ct);
-                var advances = await db.Advances.Where(a => !a.IsDeleted).OrderBy(a => a.DueDate).ToListAsync(ct);
+                var contracts = await db.Contracts.AsNoTracking().Where(c => !c.IsDeleted).ToDictionaryAsync(c => c.Id, ct);
+                var advances = await db.Advances.AsNoTracking().Where(a => !a.IsDeleted).OrderBy(a => a.DueDate).ToListAsync(ct);
                 return new ReportGridModel
                 {
                     ReportType = reportType,
@@ -239,7 +250,7 @@ public static class WebPortfolioHelper
 
             case "payment-requests-violations":
             {
-                var reqs = await db.PaymentRequests.Where(r => !r.IsDeleted).OrderByDescending(r => r.CreatedAt).ToListAsync(ct);
+                var reqs = await db.PaymentRequests.AsNoTracking().Where(r => !r.IsDeleted).OrderByDescending(r => r.CreatedAt).ToListAsync(ct);
                 return new ReportGridModel
                 {
                     ReportType = reportType,
@@ -260,12 +271,12 @@ public static class WebPortfolioHelper
 
             case "cash-flow-forecast":
             {
-                var projects = await db.Projects.Where(p => !p.IsDeleted).ToListAsync(ct);
-                var contractIds = await db.Contracts.Where(c => !c.IsDeleted).Select(c => c.Id).ToListAsync(ct);
-                var schedules = await db.ContractScheduleItems
+                var projects = await db.Projects.AsNoTracking().Where(p => !p.IsDeleted).ToListAsync(ct);
+                var contractIds = await db.Contracts.AsNoTracking().Where(c => !c.IsDeleted).Select(c => c.Id).ToListAsync(ct);
+                var schedules = await db.ContractScheduleItems.AsNoTracking()
                     .Where(s => !s.IsDeleted && contractIds.Contains(s.ContractId))
                     .ToListAsync(ct);
-                var requests = await db.PaymentRequests
+                var requests = await db.PaymentRequests.AsNoTracking()
                     .Where(r => !r.IsDeleted && r.Status != RequestStatus.Rejected && r.Status != RequestStatus.Closed)
                     .ToListAsync(ct);
 
@@ -352,9 +363,9 @@ public static class WebPortfolioHelper
 
             case "ceo-liquidity":
             {
-                var projects = await db.Projects.Where(p => !p.IsDeleted).OrderBy(p => p.Code).ToListAsync(ct);
-                var payments = await db.Payments.Where(p => !p.IsDeleted).ToListAsync(ct);
-                var requests = await db.PaymentRequests
+                var projects = await db.Projects.AsNoTracking().Where(p => !p.IsDeleted).OrderBy(p => p.Code).ToListAsync(ct);
+                var payments = await db.Payments.AsNoTracking().Where(p => !p.IsDeleted).ToListAsync(ct);
+                var requests = await db.PaymentRequests.AsNoTracking()
                     .Where(r => !r.IsDeleted && r.Status == RequestStatus.Approved)
                     .ToListAsync(ct);
 
@@ -395,7 +406,7 @@ public static class WebPortfolioHelper
 
             case "ceo-critical-risks":
             {
-                var risks = await db.Risks.Where(r => !r.IsDeleted).ToListAsync(ct);
+                var risks = await db.Risks.AsNoTracking().Where(r => !r.IsDeleted).ToListAsync(ct);
                 var summary = RiskCalculator.CalculatePortfolioSummary(risks);
                 var critical = risks
                     .Where(r => r.IntegralScore >= 12 || r.TriggerFired || r.Status == RiskStatus.Realized)

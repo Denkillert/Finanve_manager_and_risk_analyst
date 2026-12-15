@@ -49,13 +49,15 @@ public class RequestsController : Controller
         DateTime? dateFrom = null,
         DateTime? dateTo = null,
         Guid? editMaterial = null,
+        int requestPage = 1,
+        int actsPage = 1,
         CancellationToken ct = default)
     {
         var (uid, _) = CurrentUser();
         var role = User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
         var allowedIds = await WebPortfolioHelper.GetVisibleProjectIdsAsync(_db, role, uid, ct);
 
-        var query = _db.PaymentRequests
+        var query = _db.PaymentRequests.AsNoTracking()
             .Include(r => r.Contract)
             .Include(r => r.CostItem)
             .Where(r => !r.IsDeleted);
@@ -87,9 +89,19 @@ public class RequestsController : Controller
         if (dateTo.HasValue)
             query = query.Where(r => r.PlannedPaymentDate <= dateTo.Value.Date);
 
-        var projQuery = _db.Projects.Where(p => !p.IsDeleted);
-        var objQuery = _db.ConstructionObjects.Where(o => !o.IsDeleted);
-        var conQuery = _db.Contracts.Where(c => !c.IsDeleted && c.Direction == ContractDirection.SupplierSubcontractorOutgoing);
+        const int requestPageSize = 50;
+        var filteredCount = await query.CountAsync(ct);
+        int totalRequestPages = Math.Max(1, (int)Math.Ceiling(filteredCount / (double)requestPageSize));
+        requestPage = Math.Clamp(requestPage, 1, totalRequestPages);
+        var pagedRequests = await query
+            .OrderByDescending(r => r.CreatedAt)
+            .Skip((requestPage - 1) * requestPageSize)
+            .Take(requestPageSize)
+            .ToListAsync(ct);
+
+        var projQuery = _db.Projects.AsNoTracking().Where(p => !p.IsDeleted);
+        var objQuery = _db.ConstructionObjects.AsNoTracking().Where(o => !o.IsDeleted);
+        var conQuery = _db.Contracts.AsNoTracking().Where(c => !c.IsDeleted && c.Direction == ContractDirection.SupplierSubcontractorOutgoing);
         if (allowedIds != null)
         {
             projQuery = projQuery.Where(p => allowedIds.Contains(p.Id));
@@ -99,7 +111,7 @@ public class RequestsController : Controller
 
         var visibleObjIds = (await objQuery.Select(o => o.Id).ToListAsync(ct)).ToHashSet();
 
-        var materialQuery = _db.MaterialRequests
+        var materialQuery = _db.MaterialRequests.AsNoTracking()
             .Include(r => r.Project)
             .Include(r => r.ConstructionObject)
             .Include(r => r.CostItem)
@@ -107,6 +119,19 @@ public class RequestsController : Controller
             .Where(r => !r.IsDeleted);
         if (allowedIds != null)
             materialQuery = materialQuery.Where(r => allowedIds.Contains(r.ProjectId));
+
+        const int actsPageSize = 50;
+        var actsQuery = _db.Documents.AsNoTracking()
+            .Where(d => !d.IsDeleted && (d.Type == DocumentType.ActS2 || d.Type == DocumentType.CertificateS3)
+                        && (allowedIds == null || (d.ConstructionObjectId.HasValue && visibleObjIds.Contains(d.ConstructionObjectId.Value))));
+        var totalActs = await actsQuery.CountAsync(ct);
+        int totalActsPages = Math.Max(1, (int)Math.Ceiling(totalActs / (double)actsPageSize));
+        actsPage = Math.Clamp(actsPage, 1, totalActsPages);
+        var pagedActs = await actsQuery
+            .OrderByDescending(d => d.Date)
+            .Skip((actsPage - 1) * actsPageSize)
+            .Take(actsPageSize)
+            .ToListAsync(ct);
 
         var vm = new PaymentRequestsViewModel
         {
@@ -116,17 +141,19 @@ public class RequestsController : Controller
             DateFrom = dateFrom,
             DateTo = dateTo,
             TotalCount = totalCount,
-            Requests = await query.OrderByDescending(r => r.CreatedAt).ToListAsync(ct),
+            FilteredCount = filteredCount,
+            Page = requestPage,
+            PageSize = requestPageSize,
+            TotalActs = totalActs,
+            ActsPage = actsPage,
+            ActsPageSize = actsPageSize,
+            Requests = pagedRequests,
             Projects = await projQuery.OrderBy(p => p.Code).ToListAsync(ct),
             Objects = await objQuery.ToListAsync(ct),
             Contracts = await conQuery.ToListAsync(ct),
-            CostItems = await _db.CostItems.Where(c => !c.IsDeleted).OrderBy(c => c.Code).ToListAsync(ct),
+            CostItems = await _db.CostItems.AsNoTracking().Where(c => !c.IsDeleted).OrderBy(c => c.Code).ToListAsync(ct),
             MaterialRequests = await materialQuery.OrderByDescending(r => r.CreatedAt).ToListAsync(ct),
-            Acts = await _db.Documents
-                .Where(d => !d.IsDeleted && (d.Type == DocumentType.ActS2 || d.Type == DocumentType.CertificateS3)
-                            && (allowedIds == null || (d.ConstructionObjectId.HasValue && visibleObjIds.Contains(d.ConstructionObjectId.Value))))
-                .OrderByDescending(d => d.Date)
-                .ToListAsync(ct)
+            Acts = pagedActs
         };
 
         if (editMaterial.HasValue)
@@ -142,14 +169,14 @@ public class RequestsController : Controller
 
     [HttpGet]
     [Authorize(Roles = "ProjectManager,Accountant,ProcurementSpecialist")]
-    public async Task<IActionResult> Acts(string? q = null, Guid? projectId = null, CancellationToken ct = default)
+    public async Task<IActionResult> Acts(string? q = null, Guid? projectId = null, int page = 1, CancellationToken ct = default)
     {
         var (uid, _) = CurrentUser();
         var role = User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
         var allowedIds = await WebPortfolioHelper.GetVisibleProjectIdsAsync(_db, role, uid, ct);
 
-        var objQuery = _db.ConstructionObjects.Include(o => o.Project).Where(o => !o.IsDeleted);
-        var conQuery = _db.Contracts.Where(c => !c.IsDeleted && c.Direction == ContractDirection.SupplierSubcontractorOutgoing);
+        var objQuery = _db.ConstructionObjects.AsNoTracking().Include(o => o.Project).Where(o => !o.IsDeleted);
+        var conQuery = _db.Contracts.AsNoTracking().Where(c => !c.IsDeleted && c.Direction == ContractDirection.SupplierSubcontractorOutgoing);
         if (allowedIds != null)
         {
             objQuery = objQuery.Where(o => allowedIds.Contains(o.ProjectId));
@@ -159,11 +186,9 @@ public class RequestsController : Controller
         var objs = await objQuery.ToListAsync(ct);
         var objIds = objs.Select(o => o.Id).ToHashSet();
 
-        var actsQuery = _db.Documents
+        var actsQuery = _db.Documents.AsNoTracking()
             .Where(d => !d.IsDeleted && (d.Type == DocumentType.ActS2 || d.Type == DocumentType.CertificateS3)
                         && (allowedIds == null || (d.ConstructionObjectId.HasValue && objIds.Contains(d.ConstructionObjectId.Value))));
-
-        var totalActs = await actsQuery.CountAsync(ct);
 
         if (projectId.HasValue)
         {
@@ -179,15 +204,27 @@ public class RequestsController : Controller
                 || (d.ActWorkDescription != null && d.ActWorkDescription.Contains(term)));
         }
 
+        const int pageSize = 50;
+        var filteredActs = await actsQuery.CountAsync(ct);
+        int totalPages = Math.Max(1, (int)Math.Ceiling(filteredActs / (double)pageSize));
+        page = Math.Clamp(page, 1, totalPages);
+        var pagedActs = await actsQuery
+            .OrderByDescending(d => d.Date)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(ct);
+
         var vm = new SiteActsViewModel
         {
             Query = term,
             ProjectId = projectId,
-            TotalActs = totalActs,
+            TotalActs = filteredActs,
+            Page = page,
+            PageSize = pageSize,
             Objects = objs,
-            Stages = await _db.WorkStages.Where(s => !s.IsDeleted && objIds.Contains(s.ConstructionObjectId)).ToListAsync(ct),
+            Stages = await _db.WorkStages.AsNoTracking().Where(s => !s.IsDeleted && objIds.Contains(s.ConstructionObjectId)).ToListAsync(ct),
             Contracts = await conQuery.ToListAsync(ct),
-            Acts = await actsQuery.OrderByDescending(d => d.Date).ToListAsync(ct)
+            Acts = pagedActs
         };
         return View(vm);
     }

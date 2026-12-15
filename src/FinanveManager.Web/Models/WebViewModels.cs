@@ -78,6 +78,15 @@ public class PaymentRequestsViewModel
     public DateTime? DateTo { get; set; }
     /// <summary>Всего заявок в доступном портфеле до применения фильтров.</summary>
     public int TotalCount { get; set; }
+    /// <summary>Количество заявок после применения фильтров (для постраничного вывода).</summary>
+    public int FilteredCount { get; set; }
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; } = 50;
+    public int TotalPages => PageSize <= 0 ? 1 : Math.Max(1, (int)Math.Ceiling(FilteredCount / (double)PageSize));
+    public int TotalActs { get; set; }
+    public int ActsPage { get; set; } = 1;
+    public int ActsPageSize { get; set; } = 50;
+    public int ActsTotalPages => ActsPageSize <= 0 ? 1 : Math.Max(1, (int)Math.Ceiling(TotalActs / (double)ActsPageSize));
     public List<PaymentRequest> Requests { get; set; } = new();
     public List<Project> Projects { get; set; } = new();
     public List<ConstructionObject> Objects { get; set; } = new();
@@ -93,6 +102,9 @@ public class SiteActsViewModel
     public string? Query { get; set; }
     public Guid? ProjectId { get; set; }
     public int TotalActs { get; set; }
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; } = 50;
+    public int TotalPages => PageSize <= 0 ? 1 : Math.Max(1, (int)Math.Ceiling(TotalActs / (double)PageSize));
     public List<ConstructionObject> Objects { get; set; } = new();
     public List<WorkStage> Stages { get; set; } = new();
     public List<Contract> Contracts { get; set; } = new();

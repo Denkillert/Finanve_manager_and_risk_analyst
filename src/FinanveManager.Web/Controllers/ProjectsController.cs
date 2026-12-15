@@ -158,7 +158,7 @@ public class ProjectsController : Controller
         {
             var (uid, login, _) = CurrentUser();
             await _projectMgmt.UpsertDraftBudgetLimitAsync(budgetVersionId, constructionObjectId, costItemId, amount, uid, login, ct);
-            TempData["Success"] = $"Лимит в черновик бюджета сохранён: {amount:N2} тыс. р.";
+            TempData["Success"] = $"Лимит в черновик бюджета сохранён: {amount:N2} тыс. BYN";
         }
         catch (Exception ex) when (ex is DomainException || ex is InvalidOperationException)
         {
@@ -195,7 +195,7 @@ public class ProjectsController : Controller
             var (uid, login, _) = CurrentUser();
             await _audit.LogAsync(uid, login, "BudgetLimit", limit.Id.ToString(), "UPDATE_LIMIT", oldAmount.ToString("N2"), amount.ToString("N2"), null, ct);
             await _db.SaveChangesAsync(ct);
-            TempData["Success"] = $"Лимит обновлён: {amount:N2} тыс. р.";
+            TempData["Success"] = $"Лимит обновлён: {amount:N2} тыс. BYN";
         }
         catch (DomainException ex)
         {

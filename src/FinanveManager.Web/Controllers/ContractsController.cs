@@ -376,7 +376,7 @@ public class ContractsController : Controller
             await _audit.LogAsync(uid, login, nameof(Advance), adv.Id.ToString(), "OFFSET_ADVANCE",
                 prev.ToString("N2"), adv.UsedAmount.ToString("N2"), null, ct);
             await _db.SaveChangesAsync(ct);
-            TempData["Success"] = $"Зачёт аванса {offsetAmount:N2} выполнен. Остаток Aост = {adv.Remainder:N2} тыс. р.";
+            TempData["Success"] = $"Зачёт аванса {offsetAmount:N2} выполнен. Остаток Aост = {adv.Remainder:N2} тыс. BYN";
         }
         catch (DomainException ex)
         {

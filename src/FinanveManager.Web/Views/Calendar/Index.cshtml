@@ -48,7 +48,7 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.4"/><path d="M2.5 10h19"/><path d="M7 15h3"/></svg>
                 </div>
             </div>
-            <div class="kpi-value">@Model.InitialCash.ToString("N2") <span style="font-size:13px;font-weight:600;color:var(--muted)">тыс. р.</span></div>
+            <div class="kpi-value">@Model.InitialCash.ToString("N2") <span style="font-size:13px;font-weight:600;color:var(--muted)">тыс. BYN</span></div>
         </div>
         <div class="kpi-card">
             <div class="kpi-top">
@@ -57,7 +57,7 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18V6"/><path d="M4 18h16"/><path d="M8 15l3.5-4 3 2.5L20 7"/></svg>
                 </div>
             </div>
-            <div class="kpi-value">@Model.MinCashBalance.ToString("N2") <span style="font-size:13px;font-weight:600;color:var(--muted)">тыс. р.</span></div>
+            <div class="kpi-value">@Model.MinCashBalance.ToString("N2") <span style="font-size:13px;font-weight:600;color:var(--muted)">тыс. BYN</span></div>
         </div>
         <div class="kpi-card">
             <div class="kpi-top">
@@ -75,7 +75,7 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="m19 9-7 7-7-7"/></svg>
                 </div>
             </div>
-            <div class="kpi-value @(Model.MaxCashGap > 0 ? "red" : "green")">@Model.MaxCashGap.ToString("N2") <span style="font-size:13px;font-weight:600;color:var(--muted)">тыс. р.</span></div>
+            <div class="kpi-value @(Model.MaxCashGap > 0 ? "red" : "green")">@Model.MaxCashGap.ToString("N2") <span style="font-size:13px;font-weight:600;color:var(--muted)">тыс. BYN</span></div>
         </div>
     </div>
 </div>
@@ -147,8 +147,8 @@
         </div>
         <div class="legend">
             <span><i style="background:#0e7c66"></i>Остаток C(t)</span>
-            <span><i style="background:#c2413b"></i>Неснижаемый минимум Cmin = @Model.MinCashBalance.ToString("N2") тыс. р.</span>
-            <span><i style="background:#c2413b;opacity:.6"></i>Минимум: @minValue.ToString("N2") тыс. р. (@minDate.ToString("dd.MM.yyyy"))</span>
+            <span><i style="background:#c2413b"></i>Неснижаемый минимум Cmin = @Model.MinCashBalance.ToString("N2") тыс. BYN</span>
+            <span><i style="background:#c2413b;opacity:.6"></i>Минимум: @minValue.ToString("N2") тыс. BYN (@minDate.ToString("dd.MM.yyyy"))</span>
             <span style="margin-left:auto;color:var(--muted-2)">Разрыв = max(0, Cmin − C(t))</span>
         </div>
     </div>
@@ -164,7 +164,7 @@
             <strong>Риск R-08 (просроченная дебиторская задолженность заказчика &gt; 10 дней):</strong>
             @foreach (var oc in Model.OverdueCustomerItems)
             {
-                <span>@oc.Description (@oc.Amount.ToString("N0") тыс. р., срок @oc.PlannedDate.ToString("dd.MM.yyyy")); </span>
+                <span>@oc.Description (@oc.Amount.ToString("N0") тыс. BYN, срок @oc.PlannedDate.ToString("dd.MM.yyyy")); </span>
             }
         </span>
     </div>

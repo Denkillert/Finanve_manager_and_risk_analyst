@@ -197,7 +197,7 @@ public static class WebPortfolioHelper
                 {
                     ReportType = reportType,
                     Title = "Реестр рисков и расчёт резерва P80",
-                    Subtitle = $"ΣEMV = {summary.TotalEmv:N2} тыс. р., σ = {summary.Sigma:N2} тыс. р., резерв P80 = {summary.ReserveP80:N2} тыс. р., остаточный EMV = {summary.TotalResidualEmv:N2} тыс. р.",
+                    Subtitle = $"ΣEMV = {summary.TotalEmv:N2} тыс. BYN, σ = {summary.Sigma:N2} тыс. BYN, резерв P80 = {summary.ReserveP80:N2} тыс. BYN, остаточный EMV = {summary.TotalResidualEmv:N2} тыс. BYN",
                     Headers = ["Код", "Событие", "p / Ущерб C", "Интеграл R", "EMV / Остат. EMV", "Владелец / Статус"],
                     Rows = risks.Select(r => new List<string>
                     {
@@ -307,7 +307,7 @@ public static class WebPortfolioHelper
                 {
                     ReportType = reportType,
                     Title = "Прогноз движения денежных средств на 6 месяцев",
-                    Subtitle = $"Начальный остаток {openingCash:N2} тыс. р.; минимальный остаток по портфелю {projects.Sum(p => p.MinCashBalance):N2} тыс. р.",
+                    Subtitle = $"Начальный остаток {openingCash:N2} тыс. BYN; минимальный остаток по портфелю {projects.Sum(p => p.MinCashBalance):N2} тыс. BYN",
                     Headers = ["Месяц", "Поступления", "Платежи", "Чистый поток", "Остаток на конец", "Оценка ликвидности"],
                     Rows = rows
                 };
@@ -328,7 +328,7 @@ public static class WebPortfolioHelper
                 {
                     ReportType = reportType,
                     Title = "Сводный отчёт руководителя организации по портфелю",
-                    Subtitle = $"Портфель (проектов: {forecasts.Count}); контрактная стоимость {contractValue:N2} тыс. р.; BAC {bac:N2} тыс. р.; AC {ac:N2} тыс. р.; резерв P80 {reserve:N2} тыс. р.",
+                    Subtitle = $"Портфель (проектов: {forecasts.Count}); контрактная стоимость {contractValue:N2} тыс. BYN; BAC {bac:N2} тыс. BYN; AC {ac:N2} тыс. BYN; резерв P80 {reserve:N2} тыс. BYN",
                     Headers = ["Код", "Проект", "Цена / BAC", "Освоено EV / AC", "EAC", "Фин. результат с P80", "Риск-резерв P80"],
                     Rows = forecasts.Select(f => new List<string>
                     {
@@ -406,7 +406,7 @@ public static class WebPortfolioHelper
                 {
                     ReportType = reportType,
                     Title = "Критические риски, требующие решения руководителя",
-                    Subtitle = $"Критических рисков: {critical.Count}; ΣEMV = {summary.TotalEmv:N2} тыс. р.; резерв P80 = {summary.ReserveP80:N2} тыс. р.",
+                    Subtitle = $"Критических рисков: {critical.Count}; ΣEMV = {summary.TotalEmv:N2} тыс. BYN; резерв P80 = {summary.ReserveP80:N2} тыс. BYN",
                     Headers = ["Код", "Событие", "Причина", "Интеграл", "EMV", "Владелец", "Статус"],
                     Rows = critical.Select(r => new List<string>
                     {

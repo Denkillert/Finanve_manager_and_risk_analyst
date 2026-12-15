@@ -101,7 +101,7 @@ public class RisksController : Controller
             var risk = await _riskService.UpdateAssessmentAsync(
                 id, probability, monetaryImpact, residualProbability,
                 string.IsNullOrWhiteSpace(comment) ? "Плановая переоценка риска" : comment, rv, uid, login, ct);
-            TempData["Success"] = $"Риск {risk.Code} переоценён: R={risk.IntegralScore}, EMV={risk.Emv:N2} тыс. р.";
+            TempData["Success"] = $"Риск {risk.Code} переоценён: R={risk.IntegralScore}, EMV={risk.Emv:N2} тыс. BYN";
         }
         catch (DomainException ex)
         {
@@ -171,7 +171,7 @@ public class RisksController : Controller
             await _audit.LogAsync(uid, login, nameof(Risk), risk.Code, "CREATE_RISK", null, $"EMV={risk.Emv:N2}", risk.Event, ct);
             await _db.SaveChangesAsync(ct);
 
-            TempData["Success"] = $"Добавлен риск {risk.Code} (R={risk.IntegralScore}, EMV={risk.Emv:N2} тыс. р.).";
+            TempData["Success"] = $"Добавлен риск {risk.Code} (R={risk.IntegralScore}, EMV={risk.Emv:N2} тыс. BYN).";
         }
         catch (DomainException ex)
         {
@@ -208,7 +208,7 @@ public class RisksController : Controller
         sheet.FreezeRows(5);
         sheet.AddTitle("РЕЕСТР РИСКОВ И РАСЧЁТ РЕЗЕРВА P80", 10);
         sheet.AddSubtitle($"Проект: {(project == null ? "—" : $"{project.Code} — {project.Name}")}");
-        sheet.AddSubtitle($"ΣEMV = {summary.TotalEmv:N2} тыс. р.; σ = {summary.Sigma:N2} тыс. р.; резерв P80 = {summary.ReserveP80:N2} тыс. р.; остаточный EMV = {summary.TotalResidualEmv:N2} тыс. р.");
+        sheet.AddSubtitle($"ΣEMV = {summary.TotalEmv:N2} тыс. BYN; σ = {summary.Sigma:N2} тыс. BYN; резерв P80 = {summary.ReserveP80:N2} тыс. BYN; остаточный EMV = {summary.TotalResidualEmv:N2} тыс. BYN");
         sheet.AddHeader("Код", "Событие", "Причина", "p", "Ущерб C", "EMV", "Интеграл R", "Зона", "Владелец", "Статус");
 
         decimal totalEmv = 0, totalResidual = 0;
@@ -222,7 +222,7 @@ public class RisksController : Controller
         }
         sheet.AddTotalRow("", "ИТОГО", "", "", "", totalEmv, "", "", "", "");
         sheet.AddBlank();
-        sheet.AddSubtitle($"Остаточный EMV после мероприятий: {totalResidual:N2} тыс. р. Резерв P80: {summary.ReserveP80:N2} тыс. р.");
+        sheet.AddSubtitle($"Остаточный EMV после мероприятий: {totalResidual:N2} тыс. BYN Резерв P80: {summary.ReserveP80:N2} тыс. BYN");
         sheet.AddSubtitle("Методика: ГОСТ ISO 31000-2020, z = 0,84 для доверительной вероятности 80 %.");
 
         var matrix = wb.AddSheet("Матрица рисков");

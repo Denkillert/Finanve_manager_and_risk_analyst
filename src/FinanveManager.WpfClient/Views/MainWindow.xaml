@@ -502,7 +502,7 @@
                                         <TextBox Text="{Binding NewProjectName}" Padding="6,5"/>
                                     </StackPanel>
                                     <StackPanel Width="115" Margin="0,0,10,8">
-                                        <TextBlock Text="Цена V (тыс. р.)" FontSize="11.5" Foreground="#43574F" Margin="0,0,0,3"/>
+                                        <TextBlock Text="Цена V (тыс. BYN)" FontSize="11.5" Foreground="#43574F" Margin="0,0,0,3"/>
                                         <TextBox Text="{Binding NewProjectContractValue}" Padding="6,5"/>
                                     </StackPanel>
                                     <StackPanel Width="75" Margin="0,0,10,8">
@@ -645,7 +645,7 @@
                                         <ComboBox ItemsSource="{Binding DraftVersionLookups}" SelectedItem="{Binding SelectedDraftVersionLookup}" DisplayMemberPath="Display" Width="170" Padding="6,5" Margin="0,0,6,6"/>
                                         <ComboBox ItemsSource="{Binding ObjectLookups}" SelectedItem="{Binding NewLimitObject}" DisplayMemberPath="Display" Width="165" Padding="6,5" Margin="0,0,6,6"/>
                                         <ComboBox ItemsSource="{Binding CostItemLookups}" SelectedItem="{Binding NewLimitCostItem}" DisplayMemberPath="Display" Width="150" Padding="6,5" Margin="0,0,6,6"/>
-                                        <TextBox Text="{Binding NewLimitAmountInput}" Width="90" Padding="6,5" Margin="0,0,6,6" ToolTip="Сумма лимита (тыс. р.)"/>
+                                        <TextBox Text="{Binding NewLimitAmountInput}" Width="90" Padding="6,5" Margin="0,0,6,6" ToolTip="Сумма лимита (тыс. BYN)"/>
                                         <Button Content="Добавить в Draft" Command="{Binding AddDraftLimitCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,0,6"/>
                                     </WrapPanel>
                                     <DataGrid ItemsSource="{Binding BudgetLimits}" SelectedItem="{Binding SelectedBudgetLimit}" MaxHeight="240">

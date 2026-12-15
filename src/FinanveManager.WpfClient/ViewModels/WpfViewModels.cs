@@ -666,13 +666,13 @@ public sealed class MainViewModel : ViewModelBase
     }
 
     // Dashboard KPIs
-    private string _kpiContractTotal = "0 тыс. р.";
+    private string _kpiContractTotal = "0 тыс. BYN";
     public string KpiContractTotal { get => _kpiContractTotal; set => SetField(ref _kpiContractTotal, value); }
-    private string _kpiApprovedBudget = "0 тыс. р.";
+    private string _kpiApprovedBudget = "0 тыс. BYN";
     public string KpiApprovedBudget { get => _kpiApprovedBudget; set => SetField(ref _kpiApprovedBudget, value); }
-    private string _kpiFreeLimit = "0 тыс. р.";
+    private string _kpiFreeLimit = "0 тыс. BYN";
     public string KpiFreeLimit { get => _kpiFreeLimit; set => SetField(ref _kpiFreeLimit, value); }
-    private string _kpiReserveP80 = "0 тыс. р.";
+    private string _kpiReserveP80 = "0 тыс. BYN";
     public string KpiReserveP80 { get => _kpiReserveP80; set => SetField(ref _kpiReserveP80, value); }
     private string _kpiCashGap = "Нет";
     public string KpiCashGap { get => _kpiCashGap; set => SetField(ref _kpiCashGap, value); }
@@ -1463,13 +1463,13 @@ public sealed class MainViewModel : ViewModelBase
         foreach (var n in notes)
             Notifications.Add(new NotificationGridRow(RussianLabels.SeverityName(n.Severity), n.Title, n.Message));
 
-        KpiContractTotal = $"{forecasts.Sum(f => f.ContractValue):N0} тыс. р.";
-        KpiApprovedBudget = $"{limits.Sum(l => l.ApprovedBudget):N0} тыс. р.";
-        KpiFreeLimit = $"{limits.Sum(l => l.FreeLimit):N2} тыс. р.";
-        KpiReserveP80 = $"{forecasts.Sum(f => f.ReserveP80):N2} тыс. р.";
+        KpiContractTotal = $"{forecasts.Sum(f => f.ContractValue):N0} тыс. BYN";
+        KpiApprovedBudget = $"{limits.Sum(l => l.ApprovedBudget):N0} тыс. BYN";
+        KpiFreeLimit = $"{limits.Sum(l => l.FreeLimit):N2} тыс. BYN";
+        KpiReserveP80 = $"{forecasts.Sum(f => f.ReserveP80):N2} тыс. BYN";
         int gaps = calDays.Count(d => d.CashGap > 0);
         decimal maxGap = calDays.Count == 0 ? 0m : calDays.Max(d => d.CashGap);
-        KpiCashGap = gaps > 0 ? $"{maxGap:N0} тыс. р. ({gaps} дн.)" : "Нет";
+        KpiCashGap = gaps > 0 ? $"{maxGap:N0} тыс. BYN ({gaps} дн.)" : "Нет";
     }
 
     private async Task LoadBudgetsAsync()
@@ -1640,7 +1640,7 @@ public sealed class MainViewModel : ViewModelBase
                 $"Заявка {req.Number} ({RussianLabels.RequestStatusName(req.Status)}) · Договор: {req.Contract?.Number ?? "—"} ({req.Contract?.Counterparty ?? "—"})\n" +
                 $"Документ-основание: {docDesc} | Статья: {req.CostItem?.Code} — {req.CostItem?.Name}\n" +
                 $"К оплате: {req.PayableAmount:N2} {req.Currency} (в BYN: {req.AmountInByn:N2}, НДС: {req.VatAmount:N2}) | Акт: {req.ActAmount:N2}, зачёт аванса: {req.AdvanceOffset:N2}, удержание: {req.RetentionAmount:N2}\n" +
-                $"Бюджетный контроль по объекту и статье: B = {free.ApprovedBudget:N2}, O = {free.GrossObligations:N2}, F = {free.PaidFact:N2} → Lдост = {free.FreeLimit:N2} тыс. р., Oост = {free.ObligationRemainder:N2} тыс. р." +
+                $"Бюджетный контроль по объекту и статье: B = {free.ApprovedBudget:N2}, O = {free.GrossObligations:N2}, F = {free.PaidFact:N2} → Lдост = {free.FreeLimit:N2} тыс. BYN, Oост = {free.ObligationRemainder:N2} тыс. BYN" +
                 (req.HasOverdueAdvanceWarning ? " | ВНИМАНИЕ: по договору имеется просроченный аванс!" : string.Empty);
 
             var stages = new List<string> { $"Создана: {req.CreatedAt:dd.MM HH:mm}" };
@@ -1701,7 +1701,7 @@ public sealed class MainViewModel : ViewModelBase
 
         int gapDays = days.Count(d => d.CashGap > 0);
         decimal maxGap = days.Count == 0 ? 0m : days.Max(d => d.CashGap);
-        CalendarSummaryText = $"Горизонт: {CalendarHorizonDays} дн. | Дней с дефицитом: {gapDays} | Макс. кассовый разрыв: {maxGap:N2} тыс. р.";
+        CalendarSummaryText = $"Горизонт: {CalendarHorizonDays} дн. | Дней с дефицитом: {gapDays} | Макс. кассовый разрыв: {maxGap:N2} тыс. BYN";
     }
 
     private async Task LoadContractsAsync()
@@ -1807,10 +1807,10 @@ public sealed class MainViewModel : ViewModelBase
         }
 
         var summary = await scope.Risks.CalculateReserveP80Async(prjId);
-        RiskSummaryEmv = $"{summary.TotalEmv:N2} тыс. р.";
-        RiskSummarySigma = $"{summary.Sigma:N2} тыс. р.";
-        RiskSummaryP80 = $"{summary.ReserveP80:N2} тыс. р.";
-        RiskSummaryResidual = $"{summary.TotalResidualEmv:N2} тыс. р. (−{summary.EmvReduction:N2})";
+        RiskSummaryEmv = $"{summary.TotalEmv:N2} тыс. BYN";
+        RiskSummarySigma = $"{summary.Sigma:N2} тыс. BYN";
+        RiskSummaryP80 = $"{summary.ReserveP80:N2} тыс. BYN";
+        RiskSummaryResidual = $"{summary.TotalResidualEmv:N2} тыс. BYN (−{summary.EmvReduction:N2})";
 
         Sensitivity.Clear();
         foreach (var s in RiskCalculator.CalculateEacSensitivity()) Sensitivity.Add(s);
@@ -1830,7 +1830,7 @@ public sealed class MainViewModel : ViewModelBase
                 var meaningful = forecastDays
                     .Where(d => d.DayIndex <= 10 || d.Inflows > 0 || d.Outflows > 0 || d.CashGap > 0)
                     .ToList();
-                ReportSubtitle = $"Прогноз движения денежных средств на 90 дней. Дней с дефицитом: {forecastDays.Count(d => d.CashGap > 0)}, максимальный разрыв: {(forecastDays.Count == 0 ? 0m : forecastDays.Max(d => d.CashGap)):N2} тыс. р.";
+                ReportSubtitle = $"Прогноз движения денежных средств на 90 дней. Дней с дефицитом: {forecastDays.Count(d => d.CashGap > 0)}, максимальный разрыв: {(forecastDays.Count == 0 ? 0m : forecastDays.Max(d => d.CashGap)):N2} тыс. BYN";
                 foreach (var d in meaningful)
                     ReportRows.Add(new ReportRowView(
                         d.Date.ToString("dd.MM.yyyy"),
@@ -1844,7 +1844,7 @@ public sealed class MainViewModel : ViewModelBase
             case "ceo-portfolio-dashboard":
                 RCol1 = "Код"; RCol2 = "Проект"; RCol3 = "Договор / BAC"; RCol4 = "EAC / P80"; RCol5 = "Фин. результат"; RCol6 = "CPI / SPI";
                 var portfolio = await BuildForecastRowsAsync(scope);
-                ReportSubtitle = $"Сводный отчёт по портфелю (проектов: {portfolio.Count}), договорная цена {portfolio.Sum(p => p.ContractValue):N0} тыс. р., EAC {portfolio.Sum(p => p.Eac):N0} тыс. р.";
+                ReportSubtitle = $"Сводный отчёт по портфелю (проектов: {portfolio.Count}), договорная цена {portfolio.Sum(p => p.ContractValue):N0} тыс. BYN, EAC {portfolio.Sum(p => p.Eac):N0} тыс. BYN";
                 foreach (var f in portfolio)
                     ReportRows.Add(new ReportRowView(
                         f.Code,
@@ -1913,7 +1913,7 @@ public sealed class MainViewModel : ViewModelBase
                 RCol1 = "Код"; RCol2 = "Событие"; RCol3 = "p / Ущерб C"; RCol4 = "Интеграл R"; RCol5 = "EMV / Остат."; RCol6 = "Владелец / Статус";
                 var risks = await scope.Db.Risks.Where(r => !r.IsDeleted).OrderByDescending(r => r.Emv).ToListAsync();
                 var summary = RiskCalculator.CalculatePortfolioSummary(risks);
-                ReportSubtitle = $"ΣEMV = {summary.TotalEmv:N2}, σ = {summary.Sigma:N2}, P80 = {summary.ReserveP80:N2} тыс. р.";
+                ReportSubtitle = $"ΣEMV = {summary.TotalEmv:N2}, σ = {summary.Sigma:N2}, P80 = {summary.ReserveP80:N2} тыс. BYN";
                 foreach (var r in risks)
                     ReportRows.Add(new ReportRowView(r.Code, r.Event, $"{r.Probability:P0} / {r.MonetaryImpact:N0}", $"{r.IntegralScore} ({RiskCalculator.GetRiskZone(r.IntegralScore)})", $"{r.Emv:N2} / {(r.ResidualEmv ?? r.Emv):N2}", $"{r.OwnerRole} ({RussianLabels.RiskStatusName(r.Status)})"));
                 break;
@@ -2086,7 +2086,7 @@ public sealed class MainViewModel : ViewModelBase
                 _session.UserId,
                 _session.Login);
             await LoadBudgetsAsync();
-            SetStatus($"Лимит {amount:N2} тыс. р. сохранён в черновую версию бюджета.", false);
+            SetStatus($"Лимит {amount:N2} тыс. BYN сохранён в черновую версию бюджета.", false);
         });
     }
 
@@ -2119,7 +2119,7 @@ public sealed class MainViewModel : ViewModelBase
             await scope.Audit.LogAsync(_session.UserId, _session.Login, "BudgetLimit", limit.Id.ToString(), "UPDATE_LIMIT", old.ToString("N2"), amount.ToString("N2"));
             await scope.Db.SaveChangesAsync();
             await LoadBudgetsAsync();
-            SetStatus($"Лимит обновлён: {amount:N2} тыс. р.", false);
+            SetStatus($"Лимит обновлён: {amount:N2} тыс. BYN", false);
         });
     }
 
@@ -2241,7 +2241,7 @@ public sealed class MainViewModel : ViewModelBase
             await scope.Audit.LogAsync(_session.UserId, _session.Login, nameof(Document), doc.Number, "CREATE_ACT_S2", null, $"Payable={payable:N2}", NewActDesc);
             await scope.Db.SaveChangesAsync();
             await LoadSiteActsAsync();
-            SetStatus($"Акт {doc.Number} оформлен: к оплате = {payable:N2} тыс. р.", false);
+            SetStatus($"Акт {doc.Number} оформлен: к оплате = {payable:N2} тыс. BYN", false);
         });
     }
 
@@ -2315,7 +2315,7 @@ public sealed class MainViewModel : ViewModelBase
             await scope.Audit.LogAsync(_session.UserId, _session.Login, nameof(Advance), adv.Id.ToString(), "OFFSET_ADVANCE", prev.ToString("N2"), adv.UsedAmount.ToString("N2"));
             await scope.Db.SaveChangesAsync();
             await LoadContractsAsync();
-            SetStatus($"Аванс зачтён. Остаток Aост = {adv.Remainder:N2} тыс. р.", false);
+            SetStatus($"Аванс зачтён. Остаток Aост = {adv.Remainder:N2} тыс. BYN", false);
         });
     }
 
@@ -2586,7 +2586,7 @@ public sealed class MainViewModel : ViewModelBase
             var risk = await scope.Risks.UpdateAssessmentAsync(
                 SelectedRisk.Id, prob, impact, null, "Переоценка в WPF", SelectedRisk.RowVersion, _session.UserId, _session.Login);
             await RefreshRisksAsync();
-            SetStatus($"Риск {risk.Code} переоценён: R={risk.IntegralScore}, EMV={risk.Emv:N2} тыс. р.", false);
+            SetStatus($"Риск {risk.Code} переоценён: R={risk.IntegralScore}, EMV={risk.Emv:N2} тыс. BYN", false);
         });
     }
 
@@ -2616,7 +2616,7 @@ public sealed class MainViewModel : ViewModelBase
             await scope.Audit.LogAsync(_session.UserId, _session.Login, nameof(Risk), risk.Code, "CREATE_RISK", null, $"EMV={risk.Emv:N2}");
             await scope.Db.SaveChangesAsync();
             await RefreshRisksAsync();
-            SetStatus($"Добавлен риск {risk.Code} (EMV={risk.Emv:N2} тыс. р.).", false);
+            SetStatus($"Добавлен риск {risk.Code} (EMV={risk.Emv:N2} тыс. BYN).", false);
         });
     }
 

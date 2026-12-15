@@ -50,8 +50,8 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/><path d="M12 8v4M12 16h.01"/></svg>
                 </div>
             </div>
-            <div class="kpi-value">@Model.Summary.TotalEmv.ToString("N2") <span style="font-size:13px;font-weight:600;color:var(--muted)">тыс. р.</span></div>
-            <div class="kpi-sub">Контроль PRJ-2026-01: 1 340,00 тыс. р.</div>
+            <div class="kpi-value">@Model.Summary.TotalEmv.ToString("N2") <span style="font-size:13px;font-weight:600;color:var(--muted)">тыс. BYN</span></div>
+            <div class="kpi-sub">Контроль PRJ-2026-01: 1 340,00 тыс. BYN</div>
         </div>
         <div class="kpi-card">
             <div class="kpi-top">
@@ -60,8 +60,8 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg>
                 </div>
             </div>
-            <div class="kpi-value">@Model.Summary.Sigma.ToString("N2") <span style="font-size:13px;font-weight:600;color:var(--muted)">тыс. р.</span></div>
-            <div class="kpi-sub">Контроль PRJ-2026-01: 723,22 тыс. р.</div>
+            <div class="kpi-value">@Model.Summary.Sigma.ToString("N2") <span style="font-size:13px;font-weight:600;color:var(--muted)">тыс. BYN</span></div>
+            <div class="kpi-sub">Контроль PRJ-2026-01: 723,22 тыс. BYN</div>
         </div>
         <div class="kpi-card">
             <div class="kpi-top">
@@ -70,8 +70,8 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M17 6.5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
                 </div>
             </div>
-            <div class="kpi-value blue">@Model.Summary.ReserveP80.ToString("N2") <span style="font-size:13px;font-weight:600;color:var(--muted)">тыс. р.</span></div>
-            <div class="kpi-sub">Контроль PRJ-2026-01: 1 947,51 / 1 948 тыс. р.</div>
+            <div class="kpi-value blue">@Model.Summary.ReserveP80.ToString("N2") <span style="font-size:13px;font-weight:600;color:var(--muted)">тыс. BYN</span></div>
+            <div class="kpi-sub">Контроль PRJ-2026-01: 1 947,51 / 1 948 тыс. BYN</div>
         </div>
         <div class="kpi-card">
             <div class="kpi-top">
@@ -80,7 +80,7 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
                 </div>
             </div>
-            <div class="kpi-value green">@Model.Summary.TotalResidualEmv.ToString("N2") <span style="font-size:13px;font-weight:600;color:var(--muted)">тыс. р.</span></div>
+            <div class="kpi-value green">@Model.Summary.TotalResidualEmv.ToString("N2") <span style="font-size:13px;font-weight:600;color:var(--muted)">тыс. BYN</span></div>
             <div class="kpi-sub">Снижение риска ΔEMV: −@Model.Summary.EmvReduction.ToString("N2")</div>
         </div>
     </div>
@@ -252,7 +252,7 @@
                     <input type="number" step="0.01" min="0.01" max="0.99" name="probability" value="0.25" required />
                 </div>
                 <div class="field">
-                    <label>Ущерб C (тыс. р.)</label>
+                    <label>Ущерб C (тыс. BYN)</label>
                     <input type="number" step="1" name="monetaryImpact" value="280" required />
                 </div>
                 <div class="field">

@@ -122,8 +122,8 @@ public class AdvancePolicy : IAdvancePolicy
         decimal overdueRemainder = overdueList.Sum(a => a.Remainder);
         bool shouldBlock = requestType == RequestType.Advance;
         string message = shouldBlock
-            ? $"Выдача нового аванса заблокирована: просроченный остаток по договору {overdueRemainder:N2} тыс. р."
-            : $"Предупреждение: имеется просроченный аванс ({overdueRemainder:N2} тыс. р.). Текущий платёж допускается с уведомлением.";
+            ? $"Выдача нового аванса заблокирована: просроченный остаток по договору {overdueRemainder:N2} тыс. BYN"
+            : $"Предупреждение: имеется просроченный аванс ({overdueRemainder:N2} тыс. BYN). Текущий платёж допускается с уведомлением.";
 
         return new AdvanceCheckResultDto(true, shouldBlock, message, overdueRemainder);
     }
@@ -677,7 +677,7 @@ public class PaymentRequestService : IPaymentRequestService
         var freeLimit = await _budgetService.CalculateFreeLimitAsync(request.ConstructionObjectId, request.CostItemId, ct);
         bool limitOk = freeLimit.FreeLimit >= request.AmountInByn;
         if (!limitOk)
-            messages.Add($"Недостаточно свободного лимита: Lдост = {freeLimit.FreeLimit:N2} тыс. р., заявка = {request.AmountInByn:N2} тыс. р.");
+            messages.Add($"Недостаточно свободного лимита: Lдост = {freeLimit.FreeLimit:N2} тыс. BYN, заявка = {request.AmountInByn:N2} тыс. BYN");
 
         var advCheck = await _advancePolicy.CheckAsync(request.ContractId, request.Type, DateTime.UtcNow, ct);
         if (advCheck.WarningMessage != null)
@@ -693,7 +693,7 @@ public class PaymentRequestService : IPaymentRequestService
             {
                 cashGap = project.MinCashBalance - projectedBalance;
                 suggestedDate = request.PlannedPaymentDate.AddDays(3);
-                messages.Add($"Прогноз кассового разрыва: {cashGap:N2} тыс. р. Рекомендуемая дата: {suggestedDate:dd.MM.yyyy}.");
+                messages.Add($"Прогноз кассового разрыва: {cashGap:N2} тыс. BYN Рекомендуемая дата: {suggestedDate:dd.MM.yyyy}.");
             }
         }
 
@@ -833,7 +833,7 @@ public class RiskService : IRiskService
             {
                 TargetRoleCode = "CEO",
                 Title = $"Высокий риск {risk.Code} (R={risk.IntegralScore})",
-                Message = $"{risk.Event}: EMV={risk.Emv:N2} тыс. р., резерв P80={summary.ReserveP80:N2} тыс. р.",
+                Message = $"{risk.Event}: EMV={risk.Emv:N2} тыс. BYN, резерв P80={summary.ReserveP80:N2} тыс. BYN",
                 Severity = risk.IntegralScore >= 17 ? NotificationSeverity.Critical : NotificationSeverity.Warning,
                 Category = NotificationCategory.RiskTrigger,
                 EntityLink = "/Risks"

@@ -249,7 +249,7 @@
                     <th>Номер</th>
                     <th>Тип / Договор</th>
                     <th>Статья</th>
-                    <th class="num">К оплате</th>
+                    <th class="num">К оплате, BYN</th>
                     <th>Дата</th>
                     <th>Статус</th>
                     <th>Контроль / ЭЦП</th>
@@ -271,7 +271,7 @@
                         <td><strong>@r.Number</strong><div class="muted">@r.Purpose</div></td>
                         <td>@RussianLabels.RequestTypeName(r.Type)<div class="muted">@r.Contract?.Number</div></td>
                         <td><code>@r.CostItem?.Code</code></td>
-                        <td class="num"><strong>@r.PayableAmount.ToString("N2")</strong> @r.Currency</td>
+                        <td class="num"><strong>@r.PayableAmount.ToString("N2")</strong></td>
                         <td>@r.PlannedPaymentDate.ToString("dd.MM.yyyy")</td>
                         <td>
                             <span class="badge @badge">@RussianLabels.RequestStatusName(r.Status)</span>
@@ -532,9 +532,9 @@
                 <thead>
                     <tr>
                         <th>Номер</th>
-                        <th class="num">Sакт</th>
-                        <th class="num">Зачёт / Удерж.</th>
-                        <th class="num">К оплате</th>
+                        <th class="num">Sакт, BYN</th>
+                        <th class="num">Зачёт / Удерж., BYN</th>
+                        <th class="num">К оплате, BYN</th>
                         <th>Проверка</th>
                         <th>Фото</th>
                     </tr>

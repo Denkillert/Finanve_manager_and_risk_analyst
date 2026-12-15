@@ -913,8 +913,8 @@ public static class DbInitializer
 
         await db.BudgetVersions.AddRangeAsync(new List<BudgetVersion>
         {
-            new() { Id = SeedIds.Bv1, ProjectId = SeedIds.Project1, VersionNumber = 1, Status = BudgetVersionStatus.Approved, ApprovedAt = new DateTime(2026, 1, 10, 0, 0, 0, DateTimeKind.Utc), ApprovedByUserId = SeedIds.UserCeo, Comment = "Утверждённый бюджет проекта (BAC = 11 000 тыс. р.)" },
-            new() { Id = SeedIds.Bv2, ProjectId = SeedIds.Project2, VersionNumber = 1, Status = BudgetVersionStatus.Approved, ApprovedAt = new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc), ApprovedByUserId = SeedIds.UserCeo, Comment = "Утверждённый бюджет ДДУ (статья ST-02 = 10 000 тыс. р.)" }
+            new() { Id = SeedIds.Bv1, ProjectId = SeedIds.Project1, VersionNumber = 1, Status = BudgetVersionStatus.Approved, ApprovedAt = new DateTime(2026, 1, 10, 0, 0, 0, DateTimeKind.Utc), ApprovedByUserId = SeedIds.UserCeo, Comment = "Утверждённый бюджет проекта (BAC = 11 000 тыс. BYN)" },
+            new() { Id = SeedIds.Bv2, ProjectId = SeedIds.Project2, VersionNumber = 1, Status = BudgetVersionStatus.Approved, ApprovedAt = new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc), ApprovedByUserId = SeedIds.UserCeo, Comment = "Утверждённый бюджет ДДУ (статья ST-02 = 10 000 тыс. BYN)" }
         }, ct);
 
         await db.BudgetLimits.AddRangeAsync(new List<BudgetLimit>
@@ -989,7 +989,7 @@ public static class DbInitializer
                 VatIncluded = true, VatRate = 20m, VatAmount = 250m, Currency = "BYN", ExchangeRate = 1m, AmountInByn = 1500m,
                 Type = RequestType.CurrentPayment, Status = RequestStatus.Blocked,
                 PlannedPaymentDate = new DateTime(2026, 11, 19), Purpose = "Оплата монтажа кровли ДДУ (превышение лимита ST-02)",
-                BlockReason = "Недостаточно свободного лимита: Lдост = -500.00 тыс. р. (Δ = +500.00)",
+                BlockReason = "Недостаточно свободного лимита: Lдост = -500.00 тыс. BYN (Δ = +500.00)",
                 SubmittedAt = baseDate, BlockedAt = baseDate, CreatedAt = baseDate, UpdatedAt = baseDate
             },
             new()
@@ -1092,8 +1092,8 @@ public static class DbInitializer
 
         await db.Notifications.AddRangeAsync(new List<Notification>
         {
-            new() { TargetRoleCode = "CEO", Title = "Перерасход по заявке ЗП-20261110-0002", Message = "Свободный лимит по статье ST-02 исчерпан (Lдост = -500 тыс. р.). Требуется решение руководителя.", Severity = NotificationSeverity.Critical, Category = NotificationCategory.ApprovalDue, CreatedAt = baseDate, EntityLink = "/Requests" },
-            new() { TargetRoleCode = "FinancialManager", Title = "Прогноз кассового разрыва (день 3–5)", Message = "На 13.11.2026 прогнозируется кассовый разрыв 500 тыс. р. по проекту ЖК «Лошицкий квартал».", Severity = NotificationSeverity.Critical, Category = NotificationCategory.CashGap, CreatedAt = baseDate, EntityLink = "/Calendar" },
+            new() { TargetRoleCode = "CEO", Title = "Перерасход по заявке ЗП-20261110-0002", Message = "Свободный лимит по статье ST-02 исчерпан (Lдост = -500 тыс. BYN). Требуется решение руководителя.", Severity = NotificationSeverity.Critical, Category = NotificationCategory.ApprovalDue, CreatedAt = baseDate, EntityLink = "/Requests" },
+            new() { TargetRoleCode = "FinancialManager", Title = "Прогноз кассового разрыва (день 3–5)", Message = "На 13.11.2026 прогнозируется кассовый разрыв 500 тыс. BYN по проекту ЖК «Лошицкий квартал».", Severity = NotificationSeverity.Critical, Category = NotificationCategory.CashGap, CreatedAt = baseDate, EntityLink = "/Calendar" },
             new() { TargetRoleCode = "FinancialManager", Title = "Сработали триггеры рисков R-04 и R-08", Message = "Просрочен аванс по договору СП-2026/09 и просрочка поступления заказчика > 10 дней.", Severity = NotificationSeverity.Warning, Category = NotificationCategory.RiskTrigger, CreatedAt = baseDate, EntityLink = "/Risks" }
         }, ct);
 

@@ -40,7 +40,7 @@
                 <tr>
                     <th>Шифр</th>
                     <th>Проект</th>
-                    <th class="num">Цена договора</th>
+                    <th class="num">Цена договора, тыс. BYN</th>
                     <th>Срок</th>
                     <th>Руководитель проекта (прораб) и команда</th>
                 </tr>
@@ -54,7 +54,7 @@
                     <tr>
                         <td><strong>@p.Code</strong></td>
                         <td>@p.Name</td>
-                        <td class="num">@p.ContractValue.ToString("N0") @p.Currency</td>
+                        <td class="num">@p.ContractValue.ToString("N0")</td>
                         <td>@p.PlannedStartDate.ToString("dd.MM.yyyy") — @p.PlannedEndDate.ToString("dd.MM.yyyy")</td>
                         <td>
                             @if (lead != null)
@@ -278,7 +278,7 @@
                 </select>
             </div>
             <div class="field">
-                <label>Лимит (тыс. р.)</label>
+                <label>Лимит (тыс. BYN)</label>
                 <input type="number" step="0.01" name="amount" value="5000.00" required />
             </div>
             <div>
@@ -302,7 +302,7 @@
                     <th>Версия</th>
                     <th>Объект</th>
                     <th>Статья</th>
-                    <th class="num">Лимит (тыс. р.)</th>
+                    <th class="num">Лимит (тыс. BYN)</th>
                     <th>Изменение (только Draft)</th>
                 </tr>
             </thead>

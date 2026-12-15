@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using FinanveManager.Data.Persistence;
 using FinanveManager.Data.Services;
+using FinanveManager.Web.Models;
 using FinanveManager.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -21,11 +22,18 @@ public class CalendarController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index(Guid? projectId = null, int horizonDays = 90, string? q = null, CancellationToken ct = default)
+    public async Task<IActionResult> Index(
+        Guid? projectId = null,
+        int horizonDays = 90,
+        string? q = null,
+        int daysPage = 1,
+        int schedulePage = 1,
+        CancellationToken ct = default)
     {
         int clamped = Math.Clamp(horizonDays, 5, 180);
         ViewBag.HorizonDays = clamped;
         var vm = await WebPortfolioHelper.BuildCalendarAsync(_db, projectId, clamped, ct);
+        var pageSize = Paging.DefaultPageSize;
 
         var term = q?.Trim();
         vm.Query = term;
@@ -37,6 +45,21 @@ public class CalendarController : Controller
                     || s.PlannedDate.ToString("dd.MM.yyyy").Contains(term, StringComparison.OrdinalIgnoreCase))
                 .ToList();
         }
+
+        vm.FilteredScheduleItems = vm.ScheduleItems.Count;
+        vm.SchedulePageSize = pageSize;
+        vm.ScheduleItems = Paging.Slice(vm.ScheduleItems, ref schedulePage, pageSize);
+        vm.SchedulePage = schedulePage;
+
+        // В поденном графике показываем дни 0–10, а также все даты с движениями или разрывами;
+        // длинный горизонт разбивается на страницы по 10 записей.
+        var dayRows = vm.Days
+            .Where(x => x.DayIndex <= 10 || x.Inflows > 0m || x.Outflows > 0m || x.CashGap > 0m)
+            .ToList();
+        vm.TotalDayRows = dayRows.Count;
+        vm.DaysPageSize = pageSize;
+        vm.DayRows = Paging.Slice(dayRows, ref daysPage, pageSize);
+        vm.DaysPage = daysPage;
 
         return View(vm);
     }

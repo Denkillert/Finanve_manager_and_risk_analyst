@@ -17,7 +17,7 @@
         <p>Прораб фиксирует потребность в материалах и фотофиксацию работ. Снабженец подбирает поставщика и договор. Финансовый менеджер контролирует лимиты и платежи.</p>
     </div>
     <div class="intro-chips">
-        <span class="chip">Материальные заявки: @Model.MaterialRequests.Count</span>
+        <span class="chip">Материальные заявки: @Model.TotalMaterialRequests</span>
         <span class="chip">Платёжные заявки: @Model.TotalCount</span>
         <span class="chip">Акты: @Model.TotalActs</span>
     </div>
@@ -107,10 +107,10 @@
         }
     </div>
 
-    <div class="card">
+    <div class="card" id="material-requests">
         <div class="card-header">
             <h3 class="card-title">Мои заявки на материал</h3>
-            <span class="muted">Найдено: <b id="material-count">@Model.MaterialRequests.Count</b> из @Model.MaterialRequests.Count</span>
+            <span class="muted">Показано: <b id="material-count">@Model.MaterialRequests.Count</b> из @Model.TotalMaterialRequests · страница @Model.MaterialPage из @Model.MaterialTotalPages</span>
         </div>
         <form class="filter-panel" onsubmit="return false">
             <div class="filter-search">
@@ -193,6 +193,15 @@
                 </tbody>
             </table>
         </div>
+        @await Html.PartialAsync("_Pagination", new PaginationModel
+        {
+            Controller = "Requests", Action = "Index",
+            Page = Model.MaterialPage, PageSize = Model.MaterialPageSize, TotalCount = Model.TotalMaterialRequests,
+            PageParam = "materialPage", Fragment = "material-requests",
+            AriaLabel = "Страницы материальных заявок",
+            RouteValues = Paging.Route(("q", Model.Query), ("projectId", Model.ProjectId), ("status", Model.StatusFilter),
+                ("dateFrom", Model.DateFrom), ("dateTo", Model.DateTo), ("requestPage", Model.Page), ("actsPage", Model.ActsPage))
+        })
     </div>
 }
 
@@ -336,42 +345,32 @@
             </tbody>
         </table>
     </div>
-    @if (Model.TotalPages > 1)
+    @await Html.PartialAsync("_Pagination", new PaginationModel
     {
-        var fromPage = Math.Max(1, Model.Page - 2);
-        var toPage = Math.Min(Model.TotalPages, Model.Page + 2);
-        <nav style="display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:14px" aria-label="Страницы реестра заявок">
-            @if (Model.Page > 1)
-            {
-                <a class="btn btn-outline btn-sm" asp-controller="Requests" asp-action="Index"
-                   asp-route-q="@Model.Query" asp-route-projectId="@Model.ProjectId" asp-route-status="@Model.StatusFilter"
-                   asp-route-dateFrom="@Model.DateFrom?.ToString("yyyy-MM-dd")" asp-route-dateTo="@Model.DateTo?.ToString("yyyy-MM-dd")"
-                   asp-route-requestPage="@(Model.Page - 1)" asp-route-actsPage="@Model.ActsPage" asp-fragment="requests">← Назад</a>
-            }
-            @for (int p = fromPage; p <= toPage; p++)
-            {
-                <a class="btn @(p == Model.Page ? "" : "btn-outline") btn-sm" asp-controller="Requests" asp-action="Index"
-                   asp-route-q="@Model.Query" asp-route-projectId="@Model.ProjectId" asp-route-status="@Model.StatusFilter"
-                   asp-route-dateFrom="@Model.DateFrom?.ToString("yyyy-MM-dd")" asp-route-dateTo="@Model.DateTo?.ToString("yyyy-MM-dd")"
-                   asp-route-requestPage="@p" asp-route-actsPage="@Model.ActsPage" asp-fragment="requests">@p</a>
-            }
-            @if (Model.Page < Model.TotalPages)
-            {
-                <a class="btn btn-outline btn-sm" asp-controller="Requests" asp-action="Index"
-                   asp-route-q="@Model.Query" asp-route-projectId="@Model.ProjectId" asp-route-status="@Model.StatusFilter"
-                   asp-route-dateFrom="@Model.DateFrom?.ToString("yyyy-MM-dd")" asp-route-dateTo="@Model.DateTo?.ToString("yyyy-MM-dd")"
-                   asp-route-requestPage="@(Model.Page + 1)" asp-route-actsPage="@Model.ActsPage" asp-fragment="requests">Вперёд →</a>
-            }
-            <span class="muted">Страница @Model.Page из @Model.TotalPages</span>
-        </nav>
-    }
+        Controller = "Requests", Action = "Index",
+        Page = Model.Page, PageSize = Model.PageSize, TotalCount = Model.FilteredCount,
+        PageParam = "requestPage", Fragment = "requests",
+        AriaLabel = "Страницы реестра заявок",
+        RouteValues = Paging.Route(("q", Model.Query), ("projectId", Model.ProjectId), ("status", Model.StatusFilter),
+            ("dateFrom", Model.DateFrom), ("dateTo", Model.DateTo), ("actsPage", Model.ActsPage), ("materialPage", Model.MaterialPage))
+    })
 </div>
 
 <div class="grid-2 grid-stack">
     @if (canSeePaymentForm)
     {
-        <div class="card">
-            <h3 class="card-title" style="margin-bottom:6px">Новая платёжная заявка</h3>
+        <details class="card collapsible" id="new-payment">
+            <summary>
+                <span class="collapse-title">
+                    <span class="card-title">Новая платёжная заявка</span>
+                    <span class="collapse-count">форма</span>
+                </span>
+                <span class="collapse-side">
+                    <span class="collapse-cta"></span>
+                    <svg class="collapse-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                </span>
+            </summary>
+            <div class="collapse-body">
             <p class="muted card-hint">Проверка свободного лимита, авансов и платёжного календаря выполняется автоматически.</p>
             @if (!Model.Objects.Any() || !Model.Contracts.Any() || !Model.CostItems.Any())
             {
@@ -456,7 +455,8 @@
                     </div>
                 </form>
             }
-        </div>
+            </div>
+        </details>
     }
 
     <div class="card" id="acts">
@@ -605,35 +605,15 @@
                 </tbody>
             </table>
         </div>
-        @if (Model.ActsTotalPages > 1)
+        @await Html.PartialAsync("_Pagination", new PaginationModel
         {
-            var fromActsPage = Math.Max(1, Model.ActsPage - 2);
-            var toActsPage = Math.Min(Model.ActsTotalPages, Model.ActsPage + 2);
-            <nav style="display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:14px" aria-label="Страницы реестра актов">
-                @if (Model.ActsPage > 1)
-                {
-                    <a class="btn btn-outline btn-sm" asp-controller="Requests" asp-action="Index"
-                       asp-route-q="@Model.Query" asp-route-projectId="@Model.ProjectId" asp-route-status="@Model.StatusFilter"
-                       asp-route-dateFrom="@Model.DateFrom?.ToString("yyyy-MM-dd")" asp-route-dateTo="@Model.DateTo?.ToString("yyyy-MM-dd")"
-                       asp-route-requestPage="@Model.Page" asp-route-actsPage="@(Model.ActsPage - 1)" asp-fragment="acts">← Назад</a>
-                }
-                @for (int p = fromActsPage; p <= toActsPage; p++)
-                {
-                    <a class="btn @(p == Model.ActsPage ? "" : "btn-outline") btn-sm" asp-controller="Requests" asp-action="Index"
-                       asp-route-q="@Model.Query" asp-route-projectId="@Model.ProjectId" asp-route-status="@Model.StatusFilter"
-                       asp-route-dateFrom="@Model.DateFrom?.ToString("yyyy-MM-dd")" asp-route-dateTo="@Model.DateTo?.ToString("yyyy-MM-dd")"
-                       asp-route-requestPage="@Model.Page" asp-route-actsPage="@p" asp-fragment="acts">@p</a>
-                }
-                @if (Model.ActsPage < Model.ActsTotalPages)
-                {
-                    <a class="btn btn-outline btn-sm" asp-controller="Requests" asp-action="Index"
-                       asp-route-q="@Model.Query" asp-route-projectId="@Model.ProjectId" asp-route-status="@Model.StatusFilter"
-                       asp-route-dateFrom="@Model.DateFrom?.ToString("yyyy-MM-dd")" asp-route-dateTo="@Model.DateTo?.ToString("yyyy-MM-dd")"
-                       asp-route-requestPage="@Model.Page" asp-route-actsPage="@(Model.ActsPage + 1)" asp-fragment="acts">Вперёд →</a>
-                }
-                <span class="muted">Страница @Model.ActsPage из @Model.ActsTotalPages</span>
-            </nav>
-        }
+            Controller = "Requests", Action = "Index",
+            Page = Model.ActsPage, PageSize = Model.ActsPageSize, TotalCount = Model.TotalActs,
+            PageParam = "actsPage", Fragment = "acts",
+            AriaLabel = "Страницы реестра актов",
+            RouteValues = Paging.Route(("q", Model.Query), ("projectId", Model.ProjectId), ("status", Model.StatusFilter),
+                ("dateFrom", Model.DateFrom), ("dateTo", Model.DateTo), ("requestPage", Model.Page), ("materialPage", Model.MaterialPage))
+        })
     </div>
 </div>
 

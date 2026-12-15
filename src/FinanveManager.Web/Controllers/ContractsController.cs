@@ -42,11 +42,19 @@ public class ContractsController : Controller
         string? q = null,
         Guid? projectId = null,
         ContractDirection? direction = null,
+        int contractPage = 1,
+        int materialPage = 1,
+        int advancePage = 1,
+        int supplierPage = 1,
         CancellationToken ct = default)
     {
         var term = q?.Trim();
+        var role = User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
+        bool isSupply = role == "ProcurementSpecialist";
+        var pageSize = Paging.DefaultPageSize;
 
-        var contractsQuery = _db.Contracts
+        var contractsQuery = _db.Contracts.AsNoTracking()
+            .AsSplitQuery()
             .Include(c => c.Supplements)
             .Include(c => c.Obligations)
             .Include(c => c.Advances)
@@ -69,16 +77,43 @@ public class ContractsController : Controller
                 (c.SpecificationNotes != null && c.SpecificationNotes.Contains(term)));
         }
 
-        var vm = new ContractsViewModel
+        var filteredContracts = await contractsQuery.CountAsync(ct);
+        contractPage = Paging.ClampPage(contractPage, filteredContracts, pageSize);
+        var pagedContracts = await contractsQuery
+            .OrderBy(c => c.Number)
+            .Skip((contractPage - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(ct);
+
+        // Полный справочник договоров нужен только для выпадающих списков форм, без тяжёлых включений.
+        var contractOptions = await _db.Contracts.AsNoTracking()
+            .Where(c => !c.IsDeleted)
+            .OrderBy(c => c.Number)
+            .Select(c => new Contract
+            {
+                Id = c.Id,
+                Number = c.Number,
+                Counterparty = c.Counterparty,
+                Direction = c.Direction
+            })
+            .ToListAsync(ct);
+
+        var advancesQuery = _db.Advances.AsNoTracking().Include(a => a.Contract).Where(a => !a.IsDeleted);
+        var totalAdvances = await advancesQuery.CountAsync(ct);
+        advancePage = Paging.ClampPage(advancePage, totalAdvances, pageSize);
+        var pagedAdvances = await advancesQuery
+            .OrderBy(a => a.DueDate)
+            .Skip((advancePage - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(ct);
+
+        var materialQuery = _db.MaterialRequests.AsNoTracking().Where(r => !r.IsDeleted);
+        var totalMaterial = await materialQuery.CountAsync(ct);
+        var materialRows = new List<MaterialRequest>();
+        if (isSupply)
         {
-            Query = term,
-            ProjectId = projectId,
-            Direction = direction,
-            TotalContracts = totalContracts,
-            Projects = await _db.Projects.Where(p => !p.IsDeleted).OrderBy(p => p.Code).ToListAsync(ct),
-            Contracts = await contractsQuery.OrderBy(c => c.Number).ToListAsync(ct),
-            Advances = await _db.Advances.Include(a => a.Contract).Where(a => !a.IsDeleted).OrderBy(a => a.DueDate).ToListAsync(ct),
-            MaterialRequests = await _db.MaterialRequests
+            materialPage = Paging.ClampPage(materialPage, totalMaterial, pageSize);
+            materialRows = await materialQuery
                 .Include(r => r.Project)
                 .Include(r => r.ConstructionObject)
                 .Include(r => r.CostItem)
@@ -86,14 +121,47 @@ public class ContractsController : Controller
                 .Include(r => r.Supplier)
                 .Include(r => r.SupplierOffer)
                 .Include(r => r.PaymentRequest)
-                .Where(r => !r.IsDeleted)
                 .OrderByDescending(r => r.CreatedAt)
-                .ToListAsync(ct),
-            Suppliers = await _db.Suppliers
-                .Include(s => s.Offers)
-                .Where(s => !s.IsDeleted)
-                .OrderBy(s => s.Name)
-                .ToListAsync(ct),
+                .Skip((materialPage - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+        }
+
+        var allSuppliers = await _db.Suppliers.AsNoTracking()
+            .Include(s => s.Offers)
+            .Where(s => !s.IsDeleted)
+            .OrderBy(s => s.Name)
+            .ToListAsync(ct);
+        supplierPage = Paging.ClampPage(supplierPage, allSuppliers.Count, pageSize);
+        var pagedSuppliers = allSuppliers
+            .Skip((supplierPage - 1) * pageSize)
+            .Take(pageSize)
+            .ToList();
+
+        var vm = new ContractsViewModel
+        {
+            Query = term,
+            ProjectId = projectId,
+            Direction = direction,
+            TotalContracts = totalContracts,
+            FilteredContracts = filteredContracts,
+            ContractPage = contractPage,
+            ContractPageSize = pageSize,
+            TotalMaterialRequests = totalMaterial,
+            MaterialPage = isSupply ? materialPage : 1,
+            MaterialPageSize = pageSize,
+            TotalAdvances = totalAdvances,
+            AdvancePage = advancePage,
+            AdvancePageSize = pageSize,
+            SupplierPage = supplierPage,
+            SupplierPageSize = pageSize,
+            Projects = await _db.Projects.AsNoTracking().Where(p => !p.IsDeleted).OrderBy(p => p.Code).ToListAsync(ct),
+            Contracts = pagedContracts,
+            ContractOptions = contractOptions,
+            Advances = pagedAdvances,
+            MaterialRequests = materialRows,
+            Suppliers = pagedSuppliers,
+            AllSuppliers = allSuppliers,
             ImportReportSummary = TempData["ImportReport"] as string
         };
         return View(vm);

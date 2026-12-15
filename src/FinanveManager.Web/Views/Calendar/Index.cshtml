@@ -171,11 +171,12 @@
 }
 
 <div class="grid-2 grid-stack">
-    <div class="card">
+    <div class="card" id="days">
         <div class="card-header">
-            <h3 class="card-title">Поденный график остатка средств (@Model.Days.Count записей)</h3>
+            <h3 class="card-title">Поденный график остатка средств</h3>
+            <span class="muted">Показано: <strong>@Model.DayRows.Count</strong> из @Model.TotalDayRows</span>
         </div>
-        <div class="table-wrap" style="max-height:520px;overflow-y:auto">
+        <div class="table-wrap">
             <table>
                 <thead>
                     <tr>
@@ -189,7 +190,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var d in Model.Days.Where(x => x.DayIndex <= 10 || x.Inflows > 0 || x.Outflows > 0 || x.CashGap > 0))
+                    @foreach (var d in Model.DayRows)
                     {
                         <tr style="background:@(d.CashGap > 0 ? "#fef4f4" : "transparent")">
                             <td>+@d.DayIndex</td>
@@ -213,13 +214,22 @@
                 </tbody>
             </table>
         </div>
-        <p class="muted" style="margin-bottom:0">День 0 — начальный остаток на текущую дату; неоплаченные позиции со сроком сегодня или ранее включены в день 1. Показаны дни 0–10, а также все даты с движениями или кассовыми разрывами на горизонте @horizonDays дн. Позиции графиков и заявки учитываются отдельно: если они описывают один платёж, возможен двойной счёт.</p>
+        @await Html.PartialAsync("_Pagination", new PaginationModel
+        {
+            Controller = "Calendar", Action = "Index",
+            Page = Model.DaysPage, PageSize = Model.DaysPageSize, TotalCount = Model.TotalDayRows,
+            PageParam = "daysPage", Fragment = "days",
+            AriaLabel = "Страницы поденного графика",
+            RouteValues = Paging.Route(("projectId", Model.SelectedProjectId), ("horizonDays", horizonDays),
+                ("q", Model.Query), ("schedulePage", Model.SchedulePage))
+        })
+        <p class="muted" style="margin-bottom:0">День 0 — начальный остаток на текущую дату; неоплаченные позиции со сроком сегодня или ранее включены в день 1. Показаны дни 0–10, а также все даты с движениями или кассовыми разрывами на горизонте @horizonDays дн.; список разбит на страницы по 10 записей. Позиции графиков и заявки учитываются отдельно: если они описывают один платёж, возможен двойной счёт.</p>
     </div>
 
-    <div class="card">
+    <div class="card" id="schedule">
         <div class="card-header">
             <h3 class="card-title">Плановые позиции договоров (перенос даты платежа)</h3>
-            <span class="muted">Показано: <strong>@Model.ScheduleItems.Count</strong> из @Model.TotalScheduleItems</span>
+            <span class="muted">Показано: <strong>@Model.ScheduleItems.Count</strong> из @Model.FilteredScheduleItems · всего @Model.TotalScheduleItems</span>
         </div>
         <div class="table-wrap">
             <table>
@@ -232,6 +242,10 @@
                     </tr>
                 </thead>
                 <tbody>
+                    @if (!Model.ScheduleItems.Any())
+                    {
+                        <tr><td colspan="4" class="muted">Позиций по выбранному фильтру нет.</td></tr>
+                    }
                     @foreach (var s in Model.ScheduleItems)
                     {
                         <tr>
@@ -266,5 +280,14 @@
                 </tbody>
             </table>
         </div>
+        @await Html.PartialAsync("_Pagination", new PaginationModel
+        {
+            Controller = "Calendar", Action = "Index",
+            Page = Model.SchedulePage, PageSize = Model.SchedulePageSize, TotalCount = Model.FilteredScheduleItems,
+            PageParam = "schedulePage", Fragment = "schedule",
+            AriaLabel = "Страницы плановых позиций договоров",
+            RouteValues = Paging.Route(("projectId", Model.SelectedProjectId), ("horizonDays", horizonDays),
+                ("q", Model.Query), ("daysPage", Model.DaysPage))
+        })
     </div>
 </div>

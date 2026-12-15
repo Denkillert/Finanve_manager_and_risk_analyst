@@ -29,7 +29,7 @@
         };
 }
 
-<div class="card">
+<div class="card" id="report-rows">
     <div class="card-header">
         <div class="inline-form">
             @foreach (var r in reports)
@@ -57,7 +57,7 @@
         <div class="filter-actions">
             <button type="submit" class="btn btn-sm">Найти</button>
             <a class="filter-reset" asp-controller="Reports" asp-action="Index" asp-route-reportType="@Model.ReportType">Сбросить</a>
-            <span class="filter-count">Строк: <b>@Model.Rows.Count</b> из @Model.TotalRows</span>
+            <span class="filter-count">Строк: <b>@Model.FilteredRows</b> из @Model.TotalRows · показано: @Model.Rows.Count</span>
         </div>
     </form>
 
@@ -72,6 +72,10 @@
                 </tr>
             </thead>
             <tbody>
+                @if (!Model.Rows.Any())
+                {
+                    <tr><td colspan="@Model.Headers.Count" class="muted">Строк по выбранному фильтру нет.</td></tr>
+                }
                 @foreach (var row in Model.Rows)
                 {
                     <tr>
@@ -84,4 +88,12 @@
             </tbody>
         </table>
     </div>
+    @await Html.PartialAsync("_Pagination", new PaginationModel
+    {
+        Controller = "Reports", Action = "Index",
+        Page = Model.Page, PageSize = Model.PageSize, TotalCount = Model.FilteredRows,
+        PageParam = "page", Fragment = "report-rows",
+        AriaLabel = "Страницы строк отчёта",
+        RouteValues = Paging.Route(("reportType", Model.ReportType), ("q", Model.Query))
+    })
 </div>

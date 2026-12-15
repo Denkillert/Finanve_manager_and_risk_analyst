@@ -72,6 +72,44 @@
     input.addEventListener("search", apply);
   });
 
+  // Сворачиваемые карточки: запоминаем состояние в рамках сессии и раскрываем
+  // секцию, на которую ведёт якорь после перехода по страницам реестра.
+  var collapsibles = document.querySelectorAll("details.card.collapsible[id]");
+  if (collapsibles.length > 0) {
+    var storageKey = "fm-collapse:";
+    collapsibles.forEach(function (details) {
+      try {
+        var saved = window.sessionStorage.getItem(storageKey + details.id);
+        var forceOpen = details.hasAttribute("open");
+        if (saved === "1") details.open = true;
+        else if (saved === "0" && !forceOpen) details.open = false;
+      } catch (e) { /* приватный режим — состояние просто не запоминается */ }
+
+      details.addEventListener("toggle", function () {
+        try {
+          window.sessionStorage.setItem(storageKey + details.id, details.open ? "1" : "0");
+        } catch (e) { /* игнорируем недоступность хранилища */ }
+      });
+    });
+  }
+
+  if (window.location.hash) {
+    var anchor = null;
+    try {
+      anchor = document.querySelector(window.location.hash);
+    } catch (e) { anchor = null; }
+    if (anchor) {
+      var parentDetails = anchor.closest("details");
+      if (parentDetails) {
+        parentDetails.open = true;
+        try { window.sessionStorage.setItem("fm-collapse:" + parentDetails.id, "1"); } catch (e) { /* ок */ }
+      }
+      if (typeof anchor.scrollIntoView === "function") {
+        anchor.scrollIntoView({ block: "start" });
+      }
+    }
+  }
+
   // Клавиатурная навигация по плиткам главного меню: стрелки двигают фокус.
   var tiles = Array.prototype.slice.call(document.querySelectorAll(".tiles .tile"));
   if (tiles.length > 0) {

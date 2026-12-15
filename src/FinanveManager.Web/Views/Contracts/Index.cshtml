@@ -15,20 +15,21 @@
         <p>Снабженец обрабатывает потребности прораба, подбирает поставщика и оформляет договор. Бухгалтер ведёт выписки, авансы и выгрузки в 1С.</p>
     </div>
     <div class="intro-chips">
-        <span class="chip">Заявки на материал: @Model.MaterialRequests.Count</span>
-        <span class="chip">Договоры: @Model.Contracts.Count</span>
-        <span class="chip">Авансы: @Model.Advances.Count</span>
+        <span class="chip">Заявки на материал: @Model.TotalMaterialRequests</span>
+        <span class="chip">Договоры: @Model.FilteredContracts</span>
+        <span class="chip">Авансы: @Model.TotalAdvances</span>
     </div>
 </div>
 
 @if (isSupply)
 {
-    <div class="card">
+    <div class="card" id="material-supply">
         <div class="card-header">
             <div>
                 <h3 class="card-title">Заявки прораба на материал</h3>
                 <p class="muted card-hint">Снабженец согласует потребность, указывает поставщика, договор и согласованную цену.</p>
             </div>
+            <span class="muted">Показано: <strong>@Model.MaterialRequests.Count</strong> из @Model.TotalMaterialRequests</span>
         </div>
 
         <div class="supply-grid">
@@ -76,7 +77,7 @@
 
                     @if (m.Status is MaterialRequestStatus.Submitted or MaterialRequestStatus.Approved)
                     {
-                        var offers = Model.Suppliers
+                        var offers = Model.AllSuppliers
                             .SelectMany(s => s.Offers
                                 .Where(o => !o.IsDeleted && o.IsActive)
                                 .Select(o => new { Offer = o, Supplier = s }))
@@ -105,7 +106,7 @@
                                 <label>Договор поставки (необязательно)</label>
                                 <select name="contractId">
                                     <option value="">— подобрать по поставщику —</option>
-                                    @foreach (var c in Model.Contracts.Where(c => c.Direction == ContractDirection.SupplierSubcontractorOutgoing))
+                                    @foreach (var c in Model.ContractOptions.Where(c => c.Direction == ContractDirection.SupplierSubcontractorOutgoing))
                                     {
                                         <option value="@c.Id" selected="@(m.ContractId == c.Id)">@c.Number — @c.Counterparty</option>
                                     }
@@ -164,10 +165,18 @@
                 </article>
             }
         </div>
+        @await Html.PartialAsync("_Pagination", new PaginationModel
+        {
+            Controller = "Contracts", Action = "Index",
+            Page = Model.MaterialPage, PageSize = Model.MaterialPageSize, TotalCount = Model.TotalMaterialRequests,
+            PageParam = "materialPage", Fragment = "material-supply",
+            AriaLabel = "Страницы заявок на материал",
+            RouteValues = Paging.Route(("contractPage", Model.ContractPage), ("advancePage", Model.AdvancePage), ("supplierPage", Model.SupplierPage))
+        })
     </div>
 }
 
-<div class="card">
+<div class="card" id="contracts">
     <div class="card-header">
         <h3 class="card-title">Реестр договоров, доп. соглашений и обязательств</h3>
         @if (roleCode is "Accountant" or "FinancialManager")
@@ -202,7 +211,7 @@
         <div class="filter-actions">
             <button type="submit" class="btn btn-sm">Применить</button>
             <a class="filter-reset" asp-controller="Contracts" asp-action="Index">Сбросить</a>
-            <span class="filter-count">Договоров: <b>@Model.Contracts.Count</b> из @Model.TotalContracts</span>
+            <span class="filter-count">Найдено: <b>@Model.FilteredContracts</b> · показано: @Model.Contracts.Count из @Model.TotalContracts</span>
         </div>
     </form>
 
@@ -238,24 +247,39 @@
             </tbody>
         </table>
     </div>
+    @await Html.PartialAsync("_Pagination", new PaginationModel
+    {
+        Controller = "Contracts", Action = "Index",
+        Page = Model.ContractPage, PageSize = Model.ContractPageSize, TotalCount = Model.FilteredContracts,
+        PageParam = "contractPage", Fragment = "contracts",
+        AriaLabel = "Страницы реестра договоров",
+        RouteValues = Paging.Route(("q", Model.Query), ("projectId", Model.ProjectId), ("direction", Model.Direction),
+            ("materialPage", Model.MaterialPage), ("advancePage", Model.AdvancePage), ("supplierPage", Model.SupplierPage))
+    })
 </div>
 
 @if (isSupply)
 {
-    <div class="card">
-        <div class="card-header">
-            <div>
-                <h3 class="card-title">Реестр поставщиков и их предложений</h3>
-                <p class="muted card-hint">Снабженец регистрирует, кто что поставляет и по каким ценам. При согласовании заявки выбирается предложение с наиболее выгодной ценой.</p>
-            </div>
-        </div>
+    <details class="card collapsible" id="suppliers" open="@(Model.SupplierPage > 1)">
+        <summary>
+            <span class="collapse-title">
+                <span class="card-title">Реестр поставщиков и их предложений</span>
+                <span class="collapse-count">@Model.AllSuppliers.Count поставщиков</span>
+            </span>
+            <span class="collapse-side">
+                <span class="collapse-cta"></span>
+                <svg class="collapse-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </span>
+        </summary>
+        <div class="collapse-body">
+        <p class="muted card-hint" style="margin:0 0 12px">Снабженец регистрирует, кто что поставляет и по каким ценам. При согласовании заявки выбирается предложение с наиболее выгодной ценой.</p>
         <form class="filter-panel" onsubmit="return false">
             <div class="filter-search">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
                 <input type="search" data-live-filter="#suppliers-table" data-live-count="#suppliers-count" placeholder="Поставщик, УНП, материал, цена..." />
             </div>
             <div class="filter-actions">
-                <span class="filter-count">Поставщиков: <b id="suppliers-count">@Model.Suppliers.Count</b> из @Model.Suppliers.Count</span>
+                <span class="filter-count">На странице: <b id="suppliers-count">@Model.Suppliers.Count</b> · всего @Model.AllSuppliers.Count</span>
             </div>
         </form>
         <div class="table-wrap">
@@ -301,6 +325,15 @@
                 </tbody>
             </table>
         </div>
+        @await Html.PartialAsync("_Pagination", new PaginationModel
+        {
+            Controller = "Contracts", Action = "Index",
+            Page = Model.SupplierPage, PageSize = Model.SupplierPageSize, TotalCount = Model.AllSuppliers.Count,
+            PageParam = "supplierPage", Fragment = "suppliers",
+            AriaLabel = "Страницы реестра поставщиков",
+            RouteValues = Paging.Route(("q", Model.Query), ("projectId", Model.ProjectId), ("direction", Model.Direction),
+                ("contractPage", Model.ContractPage), ("materialPage", Model.MaterialPage), ("advancePage", Model.AdvancePage))
+        })
 
         <div class="grid-2 grid-stack" style="margin-top:14px">
             <form method="post" asp-controller="Contracts" asp-action="CreateSupplier" class="form-grid">
@@ -339,7 +372,7 @@
                 <div class="field span-2">
                     <label>Поставщик</label>
                     <select name="supplierId" required>
-                        @foreach (var s in Model.Suppliers)
+                        @foreach (var s in Model.AllSuppliers)
                         {
                             <option value="@s.Id">@s.Name</option>
                         }
@@ -374,13 +407,22 @@
                 </div>
             </form>
         </div>
-    </div>
-
-    <div class="card">
-        <div class="card-header">
-            <h3 class="card-title">Регистрация договора с поставщиком</h3>
-            <span class="muted">Договор заключается с организацией-контрагентом, без привязки к объекту</span>
         </div>
+    </details>
+
+    <details class="card collapsible" id="new-contract">
+        <summary>
+            <span class="collapse-title">
+                <span class="card-title">Регистрация договора с поставщиком</span>
+                <span class="collapse-count">форма</span>
+            </span>
+            <span class="collapse-side">
+                <span class="collapse-cta"></span>
+                <svg class="collapse-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </span>
+        </summary>
+        <div class="collapse-body">
+        <p class="muted card-hint" style="margin:0 0 12px">Договор заключается с организацией-контрагентом, без привязки к объекту.</p>
         <form method="post" asp-controller="Contracts" asp-action="CreateContract" class="form-grid">
             <div class="field">
                 <label>Номер договора</label>
@@ -422,13 +464,14 @@
                 <button type="submit" class="btn">Зарегистрировать договор</button>
             </div>
         </form>
-    </div>
+        </div>
+    </details>
 }
 
-<div class="card">
+<div class="card" id="advances">
     <div class="card-header">
         <h3 class="card-title">Контроль выданных авансов</h3>
-        <span class="muted">Aост = A − Aисп, Kисп = Aисп / A × 100 %</span>
+        <span class="muted">Показано: <strong>@Model.Advances.Count</strong> из @Model.TotalAdvances · Aост = A − Aисп, Kисп = Aисп / A × 100 %</span>
     </div>
     <form class="filter-panel" onsubmit="return false">
         <div class="filter-search">
@@ -436,7 +479,7 @@
             <input type="search" data-live-filter="#advances-table" data-live-count="#advances-count" placeholder="Договор, источник, срок..." />
         </div>
         <div class="filter-actions">
-            <span class="filter-count">Авансов: <b id="advances-count">@Model.Advances.Count</b> из @Model.Advances.Count</span>
+            <span class="filter-count">Показано: <b id="advances-count">@Model.Advances.Count</b> из @Model.TotalAdvances</span>
         </div>
     </form>
     <div class="table-wrap">
@@ -494,6 +537,15 @@
             </tbody>
         </table>
     </div>
+    @await Html.PartialAsync("_Pagination", new PaginationModel
+    {
+        Controller = "Contracts", Action = "Index",
+        Page = Model.AdvancePage, PageSize = Model.AdvancePageSize, TotalCount = Model.TotalAdvances,
+        PageParam = "advancePage", Fragment = "advances",
+        AriaLabel = "Страницы контроля выданных авансов",
+        RouteValues = Paging.Route(("q", Model.Query), ("projectId", Model.ProjectId), ("direction", Model.Direction),
+            ("contractPage", Model.ContractPage), ("materialPage", Model.MaterialPage), ("supplierPage", Model.SupplierPage))
+    })
 </div>
 
 @if (isAccountant)

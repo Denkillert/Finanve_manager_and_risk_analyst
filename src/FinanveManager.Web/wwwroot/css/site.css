@@ -2625,3 +2625,137 @@ textarea {
   }
   .filter-actions { margin-left: 0; width: 100%; }
 }
+
+/* ==========================================================================
+   Сворачиваемые карточки и постраничная навигация реестров.
+   ========================================================================== */
+
+details.card.collapsible { padding: 0; }
+
+details.card.collapsible > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  padding: 17px 24px;
+  cursor: pointer;
+  user-select: none;
+  border-radius: var(--radius-lg);
+  transition: color 0.16s ease, background 0.16s ease;
+}
+
+details.card.collapsible > summary::-webkit-details-marker { display: none; }
+
+details.card.collapsible > summary:hover { background: rgba(230, 245, 241, 0.35); }
+
+details.card.collapsible[open] > summary {
+  border-bottom: 1px solid var(--border);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  margin-bottom: 16px;
+}
+
+.collapse-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.collapse-title .card-title { line-height: 1.35; }
+
+.collapse-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.collapse-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.collapse-cta {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.collapse-cta::after { content: "Развернуть"; }
+details[open] > summary .collapse-cta::after { content: "Свернуть"; }
+
+.collapse-chevron {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  flex-shrink: 0;
+  transition: transform 0.2s ease, color 0.16s ease;
+}
+
+details[open] > summary .collapse-chevron { transform: rotate(180deg); }
+
+.collapse-body { padding: 0 24px 22px; }
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.pagination .btn {
+  min-width: 36px;
+  height: 34px;
+  padding: 0 10px;
+}
+
+.pagination .btn.is-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.pagination .btn.is-current {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: none;
+  cursor: default;
+}
+
+.pagination-gap {
+  color: var(--muted);
+  font-weight: 650;
+  padding: 0 2px;
+}
+
+.pagination-info {
+  margin-left: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.pagination-info strong { color: var(--text); }
+
+.card-header .muted .pagination-hint { color: var(--muted); }
+
+@media (max-width: 640px) {
+  details.card.collapsible > summary { padding: 15px 16px; }
+  .collapse-body { padding: 0 16px 18px; }
+  .collapse-cta { display: none; }
+}

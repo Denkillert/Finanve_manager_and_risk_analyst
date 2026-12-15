@@ -84,7 +84,7 @@
     </div>
 </div>
 
-<div class="card">
+<div class="card" id="evm">
     <div class="card-header">
         <h3 class="card-title">@(canSeeRisks ? "Прогноз стоимости проектов по освоенному объёму (EVM + резерв P80)" : "Финансовое исполнение и освоенный объём проектов (EVM)")</h3>
         @if (canSeeRisks)
@@ -100,7 +100,7 @@
             <input type="search" data-live-filter="#evm-table" data-live-count="#evm-count" placeholder="Код или проект — быстрый фильтр таблицы..." />
         </div>
         <div class="filter-actions">
-            <span class="filter-count">Показано: <b id="evm-count">@Model.Forecasts.Count</b> из @Model.Forecasts.Count</span>
+            <span class="filter-count">Показано: <b id="evm-count">@Model.ForecastRows.Count</b> из @Model.Forecasts.Count · всего проектов: @Model.ProjectCount</span>
         </div>
     </form>
     <div class="table-wrap">
@@ -127,7 +127,7 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var f in Model.Forecasts)
+                @foreach (var f in Model.ForecastRows)
                 {
                     var cpiText = f.Forecast.Cpi.HasValue ? f.Forecast.Cpi.Value.ToString("N3") : "—";
                     var spiText = f.Forecast.Spi.HasValue ? f.Forecast.Spi.Value.ToString("N3") : "—";
@@ -154,15 +154,24 @@
             </tbody>
         </table>
     </div>
+    @await Html.PartialAsync("_Pagination", new PaginationModel
+    {
+        Controller = "Dashboard", Action = "Index",
+        Page = Model.ForecastPage, PageSize = Model.ForecastPageSize, TotalCount = Model.Forecasts.Count,
+        PageParam = "forecastPage", Fragment = "evm",
+        AriaLabel = "Страницы витрины EVM",
+        RouteValues = Paging.Route(("pendingPage", Model.PendingPage))
+    })
 </div>
 
 <div class="grid-2 dashboard-grid">
     @if (RolePermissions.CanAccess(roleCode, AppSection.PaymentRequests))
     {
-        <div class="card">
+        <div class="card" id="pending">
             <div class="card-header">
                 <h3 class="card-title">Заявки, требующие решения</h3>
                 <div class="card-actions">
+                    <span class="muted">Показано: <strong>@Model.PendingRequests.Count</strong> из @Model.TotalPendingRequests</span>
                     <a class="btn btn-outline btn-sm" asp-controller="Requests" asp-action="Index">Открыть все</a>
                 </div>
             </div>
@@ -193,11 +202,19 @@
                     </tbody>
                 </table>
             </div>
+            @await Html.PartialAsync("_Pagination", new PaginationModel
+            {
+                Controller = "Dashboard", Action = "Index",
+                Page = Model.PendingPage, PageSize = Model.PendingPageSize, TotalCount = Model.TotalPendingRequests,
+                PageParam = "pendingPage", Fragment = "pending",
+                AriaLabel = "Страницы заявок, требующих решения",
+                RouteValues = Paging.Route(("forecastPage", Model.ForecastPage))
+            })
         </div>
     }
     else if (canSeeRisks)
     {
-        <div class="card">
+        <div class="card" id="risk-summary">
             <div class="card-header">
                 <h3 class="card-title">Сводка по рискам проектов (табл. 1.15–1.18)</h3>
                 <div class="card-actions">
@@ -216,7 +233,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (var f in Model.Forecasts)
+                        @foreach (var f in Model.ForecastRows)
                         {
                             <tr>
                                 <td><strong>@f.Project.Code</strong></td>
@@ -229,6 +246,14 @@
                     </tbody>
                 </table>
             </div>
+            @await Html.PartialAsync("_Pagination", new PaginationModel
+            {
+                Controller = "Dashboard", Action = "Index",
+                Page = Model.ForecastPage, PageSize = Model.ForecastPageSize, TotalCount = Model.Forecasts.Count,
+                PageParam = "forecastPage", Fragment = "risk-summary",
+                AriaLabel = "Страницы сводки по рискам",
+                RouteValues = Paging.Route(("pendingPage", Model.PendingPage))
+            })
         </div>
     }
 

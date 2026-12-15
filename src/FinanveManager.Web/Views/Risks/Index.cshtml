@@ -38,7 +38,7 @@
         <div class="filter-actions">
             <button type="submit" class="btn btn-sm">Применить</button>
             <a class="filter-reset" asp-controller="Risks" asp-action="Index" asp-route-projectId="@Model.SelectedProjectId">Сбросить</a>
-            <span class="filter-count">Рисков: <b>@Model.Risks.Count</b> из @Model.TotalRisks</span>
+            <span class="filter-count">Найдено: <b>@Model.FilteredRisks</b> из @Model.TotalRisks</span>
         </div>
     </form>
 
@@ -125,9 +125,10 @@
     </div>
 </div>
 
-<div class="card">
+<div class="card" id="risks">
     <div class="card-header">
-        <h3 class="card-title">Реестр рисков проекта (@Model.Risks.Count записей)</h3>
+        <h3 class="card-title">Реестр рисков проекта</h3>
+        <span class="muted">Показано: <strong>@Model.Risks.Count</strong> из @Model.FilteredRisks · всего @Model.TotalRisks</span>
     </div>
     <div class="table-wrap">
         <table class="table-compact risk-register">
@@ -144,6 +145,10 @@
                 </tr>
             </thead>
             <tbody>
+                @if (!Model.Risks.Any())
+                {
+                    <tr><td colspan="8" class="muted">Рисков по выбранному фильтру нет.</td></tr>
+                }
                 @foreach (var r in Model.Risks)
                 {
                     var zone = RiskCalculator.GetRiskZone(r.IntegralScore);
@@ -189,6 +194,14 @@
             </tbody>
         </table>
     </div>
+    @await Html.PartialAsync("_Pagination", new PaginationModel
+    {
+        Controller = "Risks", Action = "Index",
+        Page = Model.Page, PageSize = Model.PageSize, TotalCount = Model.FilteredRisks,
+        PageParam = "page", Fragment = "risks",
+        AriaLabel = "Страницы реестра рисков",
+        RouteValues = Paging.Route(("projectId", Model.SelectedProjectId), ("q", Model.Query), ("zone", Model.ZoneFilter))
+    })
 </div>
 
 <div class="grid-2">

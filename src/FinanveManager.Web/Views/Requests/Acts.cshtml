@@ -81,9 +81,10 @@
         </form>
     </div>
 
-    <div class="card">
+    <div class="card" id="stages">
         <div class="card-header">
             <h3 class="card-title">Этапы работ на объектах</h3>
+            <span class="muted">Показано: <strong>@Model.Stages.Count</strong> из @Model.TotalStages</span>
         </div>
         <div class="table-wrap">
             <table>
@@ -95,6 +96,10 @@
                     </tr>
                 </thead>
                 <tbody>
+                    @if (!Model.Stages.Any())
+                    {
+                        <tr><td colspan="3" class="muted">Этапы работ ещё не добавлены.</td></tr>
+                    }
                     @foreach (var s in Model.Stages)
                     {
                         var objName = objDict.TryGetValue(s.ConstructionObjectId, out var o) ? o.Name : "—";
@@ -107,10 +112,18 @@
                 </tbody>
             </table>
         </div>
+        @await Html.PartialAsync("_Pagination", new PaginationModel
+        {
+            Controller = "Requests", Action = "Acts",
+            Page = Model.StagePage, PageSize = Model.StagePageSize, TotalCount = Model.TotalStages,
+            PageParam = "stagePage", Fragment = "stages",
+            AriaLabel = "Страницы этапов работ",
+            RouteValues = Paging.Route(("q", Model.Query), ("projectId", Model.ProjectId), ("page", Model.Page))
+        })
     </div>
 </div>
 
-<div class="card">
+<div class="card" id="acts">
     <div class="card-header">
         <h3 class="card-title">Зарегистрированные акты С-2 и справки С-3</h3>
         <span class="muted">Показано: <strong>@Model.Acts.Count</strong> из @Model.TotalActs</span>
@@ -152,6 +165,10 @@
                 </tr>
             </thead>
             <tbody>
+                @if (!Model.Acts.Any())
+                {
+                    <tr><td colspan="7" class="muted">Акты по выбранному фильтру не найдены.</td></tr>
+                }
                 @foreach (var a in Model.Acts)
                 {
                     var photos = (a.PhotoEvidencePaths ?? "")
@@ -185,29 +202,14 @@
             </tbody>
         </table>
     </div>
-    @if (Model.TotalPages > 1)
+    @await Html.PartialAsync("_Pagination", new PaginationModel
     {
-        var fromPage = Math.Max(1, Model.Page - 2);
-        var toPage = Math.Min(Model.TotalPages, Model.Page + 2);
-        <nav style="display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:14px" aria-label="Страницы реестра актов">
-            @if (Model.Page > 1)
-            {
-                <a class="btn btn-outline btn-sm" asp-controller="Requests" asp-action="Acts"
-                   asp-route-q="@Model.Query" asp-route-projectId="@Model.ProjectId" asp-route-page="@(Model.Page - 1)">← Назад</a>
-            }
-            @for (int p = fromPage; p <= toPage; p++)
-            {
-                <a class="btn @(p == Model.Page ? "" : "btn-outline") btn-sm" asp-controller="Requests" asp-action="Acts"
-                   asp-route-q="@Model.Query" asp-route-projectId="@Model.ProjectId" asp-route-page="@p">@p</a>
-            }
-            @if (Model.Page < Model.TotalPages)
-            {
-                <a class="btn btn-outline btn-sm" asp-controller="Requests" asp-action="Acts"
-                   asp-route-q="@Model.Query" asp-route-projectId="@Model.ProjectId" asp-route-page="@(Model.Page + 1)">Вперёд →</a>
-            }
-            <span class="muted">Страница @Model.Page из @Model.TotalPages</span>
-        </nav>
-    }
+        Controller = "Requests", Action = "Acts",
+        Page = Model.Page, PageSize = Model.PageSize, TotalCount = Model.TotalActs,
+        PageParam = "page", Fragment = "acts",
+        AriaLabel = "Страницы реестра актов",
+        RouteValues = Paging.Route(("q", Model.Query), ("projectId", Model.ProjectId), ("stagePage", Model.StagePage))
+    })
 </div>
 
 @section Scripts {

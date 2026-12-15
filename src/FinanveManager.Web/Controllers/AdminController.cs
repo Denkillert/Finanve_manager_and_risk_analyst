@@ -30,9 +30,11 @@ public class AdminController : Controller
         string? q = null,
         Guid? roleId = null,
         string? active = null,
+        int userPage = 1,
         CancellationToken ct = default)
     {
-        var usersQuery = _db.Users.Include(u => u.Role).Where(u => !u.IsDeleted);
+        var pageSize = Paging.DefaultPageSize;
+        var usersQuery = _db.Users.AsNoTracking().Include(u => u.Role).Where(u => !u.IsDeleted);
         var totalUsers = await usersQuery.CountAsync(ct);
 
         if (roleId.HasValue)
@@ -50,24 +52,41 @@ public class AdminController : Controller
                 u.Login.Contains(term) || u.FullName.Contains(term) || u.Email.Contains(term));
         }
 
+        var filteredUsers = await usersQuery.CountAsync(ct);
+        userPage = Paging.ClampPage(userPage, filteredUsers, pageSize);
+        var pagedUsers = await usersQuery
+            .OrderBy(u => u.Login)
+            .Skip((userPage - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(ct);
+
         var vm = new AdminViewModel
         {
             Query = term,
             RoleId = roleId,
             ActiveFilter = active,
             TotalUsers = totalUsers,
-            Roles = await _db.Roles.Where(r => !r.IsDeleted).OrderBy(r => r.Code).ToListAsync(ct),
-            Users = await usersQuery.OrderBy(u => u.Login).ToListAsync(ct),
-            NormRules = await _db.NormRules.Where(n => !n.IsDeleted).OrderBy(n => n.Code).ToListAsync(ct),
-            CurrencyRates = await _db.CurrencyRates.Where(c => !c.IsDeleted).OrderBy(c => c.Currency).ToListAsync(ct)
+            FilteredUsers = filteredUsers,
+            UserPage = userPage,
+            UserPageSize = pageSize,
+            Roles = await _db.Roles.AsNoTracking().Where(r => !r.IsDeleted).OrderBy(r => r.Code).ToListAsync(ct),
+            Users = pagedUsers,
+            NormRules = await _db.NormRules.AsNoTracking().Where(n => !n.IsDeleted).OrderBy(n => n.Code).ToListAsync(ct),
+            CurrencyRates = await _db.CurrencyRates.AsNoTracking().Where(c => !c.IsDeleted).OrderBy(c => c.Currency).ToListAsync(ct)
         };
         return View(vm);
     }
 
     [HttpGet]
-    public async Task<IActionResult> Audit(string? q = null, DateTime? dateFrom = null, DateTime? dateTo = null, CancellationToken ct = default)
+    public async Task<IActionResult> Audit(
+        string? q = null,
+        DateTime? dateFrom = null,
+        DateTime? dateTo = null,
+        int page = 1,
+        CancellationToken ct = default)
     {
-        var logsQuery = _db.AuditLogs.AsQueryable();
+        var pageSize = Paging.DefaultPageSize;
+        var logsQuery = _db.AuditLogs.AsNoTracking();
         var totalLogs = await logsQuery.CountAsync(ct);
 
         if (dateFrom.HasValue)
@@ -87,13 +106,24 @@ public class AdminController : Controller
                 || (a.NewValue != null && a.NewValue.Contains(term)));
         }
 
+        var filteredLogs = await logsQuery.CountAsync(ct);
+        page = Paging.ClampPage(page, filteredLogs, pageSize);
+        var pagedLogs = await logsQuery
+            .OrderByDescending(a => a.Timestamp)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(ct);
+
         var vm = new AdminViewModel
         {
             Query = term,
             DateFrom = dateFrom,
             DateTo = dateTo,
             TotalAuditLogs = totalLogs,
-            AuditLogs = await logsQuery.OrderByDescending(a => a.Timestamp).Take(200).ToListAsync(ct)
+            FilteredAuditLogs = filteredLogs,
+            AuditPage = page,
+            AuditPageSize = pageSize,
+            AuditLogs = pagedLogs
         };
         return View(vm);
     }

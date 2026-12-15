@@ -1,0 +1,66 @@
+@model PaginationModel
+@{
+    var totalPages = Model.TotalPages;
+    var current = Model.SafePage;
+    var from = Model.WindowFrom;
+    var to = Model.WindowTo;
+}
+@if (totalPages > 1)
+{
+    <nav class="pagination" aria-label="@Model.AriaLabel">
+        @if (current > 1)
+        {
+            <a class="btn btn-outline btn-sm" asp-controller="@Model.Controller" asp-action="@Model.Action"
+               asp-all-route-data="@Model.LinkRoute(current - 1)" asp-fragment="@Model.Fragment" rel="prev">← Назад</a>
+        }
+        else
+        {
+            <span class="btn btn-outline btn-sm is-disabled" aria-disabled="true">← Назад</span>
+        }
+
+        @if (from > 1)
+        {
+            <a class="btn btn-outline btn-sm" asp-controller="@Model.Controller" asp-action="@Model.Action"
+               asp-all-route-data="@Model.LinkRoute(1)" asp-fragment="@Model.Fragment">1</a>
+            @if (from > 2)
+            {
+                <span class="pagination-gap">…</span>
+            }
+        }
+
+        @for (int p = from; p <= to; p++)
+        {
+            if (p == current)
+            {
+                <span class="btn btn-sm is-current" aria-current="page">@p</span>
+            }
+            else
+            {
+                <a class="btn btn-outline btn-sm" asp-controller="@Model.Controller" asp-action="@Model.Action"
+                   asp-all-route-data="@Model.LinkRoute(p)" asp-fragment="@Model.Fragment">@p</a>
+            }
+        }
+
+        @if (to < totalPages)
+        {
+            @if (to < totalPages - 1)
+            {
+                <span class="pagination-gap">…</span>
+            }
+            <a class="btn btn-outline btn-sm" asp-controller="@Model.Controller" asp-action="@Model.Action"
+               asp-all-route-data="@Model.LinkRoute(totalPages)" asp-fragment="@Model.Fragment">@totalPages</a>
+        }
+
+        @if (current < totalPages)
+        {
+            <a class="btn btn-outline btn-sm" asp-controller="@Model.Controller" asp-action="@Model.Action"
+               asp-all-route-data="@Model.LinkRoute(current + 1)" asp-fragment="@Model.Fragment" rel="next">Вперёд →</a>
+        }
+        else
+        {
+            <span class="btn btn-outline btn-sm is-disabled" aria-disabled="true">Вперёд →</span>
+        }
+
+        <span class="pagination-info">Страница <strong>@current</strong> из @totalPages</span>
+    </nav>
+}

@@ -36,7 +36,14 @@ public class ProjectsController : Controller
          User.FindFirstValue(ClaimTypes.Role) ?? string.Empty);
 
     [HttpGet]
-    public async Task<IActionResult> Index(string? q = null, CancellationToken ct = default)
+    public async Task<IActionResult> Index(
+        string? q = null,
+        int projectsPage = 1,
+        int freeLimitsPage = 1,
+        int versionsPage = 1,
+        int stagesPage = 1,
+        int budgetLimitsPage = 1,
+        CancellationToken ct = default)
     {
         var (uid, _, role) = CurrentUser();
         var allowedIds = await WebPortfolioHelper.GetVisibleProjectIdsAsync(_db, role, uid, ct);
@@ -59,6 +66,7 @@ public class ProjectsController : Controller
         var vm = new ProjectsBudgetsViewModel
         {
             Query = q?.Trim(),
+            PageSize = Paging.DefaultPageSize,
             Projects = await WebPortfolioHelper.BuildForecastsAsync(_db, ct, allowedIds),
             Objects = visibleObjects,
             Stages = await _db.WorkStages.AsNoTracking().Where(s => !s.IsDeleted && visibleObjIds.Contains(s.ConstructionObjectId)).ToListAsync(ct),
@@ -70,7 +78,37 @@ public class ProjectsController : Controller
         };
 
         vm.TotalProjects = vm.Projects.Count;
+        vm.TotalFreeLimits = vm.FreeLimits.Count;
+        vm.TotalVersions = vm.BudgetVersions.Count;
+        vm.TotalStages = vm.Stages.Count;
+        vm.TotalBudgetLimits = vm.BudgetLimits.Count;
+
+        // Справочники для форм и подписей строк не должны зависеть от поисковой строки.
+        vm.AllProjects = vm.Projects.ToList();
+        vm.AllVersions = vm.BudgetVersions.ToList();
+
         ApplyProjectFilters(vm, q?.Trim());
+
+        var pageSize = vm.PageSize;
+        vm.ProjectRows = Paging.Slice(vm.Projects, ref projectsPage, pageSize);
+        vm.ProjectsPage = projectsPage;
+
+        vm.FilteredFreeLimits = vm.FreeLimits.Count;
+        vm.FreeLimits = Paging.Slice(vm.FreeLimits, ref freeLimitsPage, pageSize);
+        vm.FreeLimitsPage = freeLimitsPage;
+
+        vm.FilteredVersions = vm.BudgetVersions.Count;
+        vm.VersionRows = Paging.Slice(vm.BudgetVersions, ref versionsPage, pageSize);
+        vm.VersionsPage = versionsPage;
+
+        vm.FilteredStages = vm.Stages.Count;
+        vm.Stages = Paging.Slice(vm.Stages, ref stagesPage, pageSize);
+        vm.StagesPage = stagesPage;
+
+        vm.FilteredBudgetLimits = vm.BudgetLimits.Count;
+        vm.BudgetLimits = Paging.Slice(vm.BudgetLimits, ref budgetLimitsPage, pageSize);
+        vm.BudgetLimitsPage = budgetLimitsPage;
+
         return View(vm);
     }
 
@@ -114,11 +152,6 @@ public class ProjectsController : Controller
                 || Match(costItems.GetValueOrDefault(l.CostItemId)?.Code, term)
                 || Match(costItems.GetValueOrDefault(l.CostItemId)?.Name, term)
                 || Match(versions.GetValueOrDefault(l.BudgetVersionId)?.Comment, term))
-            .ToList();
-
-        vm.Assignments = vm.Assignments
-            .Where(a => Match(projectCodes.GetValueOrDefault(a.ProjectId), term)
-                || Match(a.User?.FullName, term) || Match(a.ProjectRole, term))
             .ToList();
     }
 

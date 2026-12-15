@@ -22,7 +22,7 @@ public class DashboardController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index(int forecastPage = 1, int pendingPage = 1, CancellationToken ct = default)
     {
         var forecasts = await WebPortfolioHelper.BuildForecastsAsync(_db, ct);
         var limits = await WebPortfolioHelper.BuildFreeLimitsAsync(_db, _budgetService, ct);
@@ -37,6 +37,11 @@ public class DashboardController : Controller
             .Take(12)
             .ToListAsync(ct);
 
+        var pageSize = Paging.DefaultPageSize;
+        var forecastRows = Paging.Slice(forecasts, ref forecastPage, pageSize);
+        var totalPending = pending.Count;
+        var pendingRows = Paging.Slice(pending, ref pendingPage, pageSize);
+
         string dbName = _db.Database.GetDbConnection().Database;
         var vm = new DashboardViewModel
         {
@@ -50,7 +55,13 @@ public class DashboardController : Controller
             MaxCashGap90d = calendar.MaxCashGap,
             DatabaseProvider = $"MS SQL Server ({dbName})",
             Forecasts = forecasts,
-            PendingRequests = pending,
+            ForecastRows = forecastRows,
+            ForecastPage = forecastPage,
+            ForecastPageSize = pageSize,
+            TotalPendingRequests = totalPending,
+            PendingPage = pendingPage,
+            PendingPageSize = pageSize,
+            PendingRequests = pendingRows,
             Notifications = notifications
         };
         return View(vm);

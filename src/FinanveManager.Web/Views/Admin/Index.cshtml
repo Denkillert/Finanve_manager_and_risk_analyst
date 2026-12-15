@@ -9,10 +9,10 @@
 </div>
 
 <div class="grid-2">
-    <div class="card">
+    <div class="card" id="users">
         <div class="card-header">
             <h3 class="card-title">Пользователи и роли (RBAC, 2FA)</h3>
-            <span class="muted">Найдено: <strong>@Model.Users.Count</strong> из @Model.TotalUsers</span>
+            <span class="muted">Показано: <strong>@Model.Users.Count</strong> из @Model.FilteredUsers · всего @Model.TotalUsers</span>
         </div>
         <form method="post" asp-controller="Admin" asp-action="CreateUser" class="form-grid" style="margin-bottom:14px">
             <div class="field">
@@ -67,6 +67,7 @@
             <div class="filter-actions">
                 <button type="submit" class="btn btn-sm">Применить</button>
                 <a class="filter-reset" asp-controller="Admin" asp-action="Index">Сбросить</a>
+                <span class="filter-count">Найдено: <b>@Model.FilteredUsers</b></span>
             </div>
         </form>
 
@@ -82,6 +83,10 @@
                     </tr>
                 </thead>
                 <tbody>
+                    @if (!Model.Users.Any())
+                    {
+                        <tr><td colspan="5" class="muted">Пользователи по фильтру не найдены.</td></tr>
+                    }
                     @foreach (var u in Model.Users)
                     {
                         <tr>
@@ -113,6 +118,14 @@
                 </tbody>
             </table>
         </div>
+        @await Html.PartialAsync("_Pagination", new PaginationModel
+        {
+            Controller = "Admin", Action = "Index",
+            Page = Model.UserPage, PageSize = Model.UserPageSize, TotalCount = Model.FilteredUsers,
+            PageParam = "userPage", Fragment = "users",
+            AriaLabel = "Страницы списка пользователей",
+            RouteValues = Paging.Route(("q", Model.Query), ("roleId", Model.RoleId), ("active", Model.ActiveFilter))
+        })
     </div>
 
     <div class="card">

@@ -28,12 +28,17 @@ public class RisksController : Controller
          User.Identity?.Name ?? "unknown");
 
     [HttpGet]
-    public async Task<IActionResult> Index(Guid? projectId = null, string? q = null, string? zone = null, CancellationToken ct = default)
+    public async Task<IActionResult> Index(
+        Guid? projectId = null,
+        string? q = null,
+        string? zone = null,
+        int page = 1,
+        CancellationToken ct = default)
     {
-        var projects = await _db.Projects.Where(p => !p.IsDeleted).OrderBy(p => p.Code).ToListAsync(ct);
+        var projects = await _db.Projects.AsNoTracking().Where(p => !p.IsDeleted).OrderBy(p => p.Code).ToListAsync(ct);
         var selectedProject = projectId ?? projects.FirstOrDefault()?.Id ?? Guid.Empty;
 
-        var allRisks = await _db.Risks
+        var allRisks = await _db.Risks.AsNoTracking()
             .Where(r => !r.IsDeleted && r.ProjectId == selectedProject)
             .OrderByDescending(r => r.Emv)
             .ThenByDescending(r => r.IntegralScore)
@@ -67,12 +72,18 @@ public class RisksController : Controller
         var summary = await _riskService.CalculateReserveP80Async(selectedProject, ct);
         var sensitivity = RiskCalculator.CalculateEacSensitivity();
 
+        var filteredRisks = risks.Count;
+        risks = Paging.Slice(risks, ref page, Paging.DefaultPageSize);
+
         return View(new RisksViewModel
         {
             SelectedProjectId = selectedProject,
             Query = term,
             ZoneFilter = zone,
             TotalRisks = allRisks.Count,
+            FilteredRisks = filteredRisks,
+            Page = page,
+            PageSize = Paging.DefaultPageSize,
             Projects = projects,
             Risks = risks,
             Matrix = RiskCalculator.BuildRiskMatrix(allRisks),

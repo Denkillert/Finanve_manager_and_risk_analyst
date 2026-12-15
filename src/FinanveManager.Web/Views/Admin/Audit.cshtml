@@ -4,10 +4,10 @@
     ViewData["Subtitle"] = "Неизменяемая история операций и событий безопасности";
 }
 
-<div class="card">
+<div class="card" id="audit">
     <div class="card-header">
-        <h3 class="card-title">События безопасности и операций (@Model.AuditLogs.Count записей)</h3>
-        <span class="muted">Всего в журнале: @Model.TotalAuditLogs</span>
+        <h3 class="card-title">События безопасности и операций</h3>
+        <span class="muted">Показано: <strong>@Model.AuditLogs.Count</strong> из @Model.FilteredAuditLogs · всего в журнале: @Model.TotalAuditLogs</span>
     </div>
 
     <form method="get" asp-controller="Admin" asp-action="Audit" class="filter-panel">
@@ -26,7 +26,7 @@
         <div class="filter-actions">
             <button type="submit" class="btn btn-sm">Применить</button>
             <a class="filter-reset" asp-controller="Admin" asp-action="Audit">Сбросить</a>
-            <span class="filter-count">Показано: <b>@Model.AuditLogs.Count</b> из @Model.TotalAuditLogs</span>
+            <span class="filter-count">Найдено: <b>@Model.FilteredAuditLogs</b> из @Model.TotalAuditLogs</span>
         </div>
     </form>
 
@@ -44,6 +44,10 @@
                 </tr>
             </thead>
             <tbody>
+                @if (!Model.AuditLogs.Any())
+                {
+                    <tr><td colspan="7" class="muted">Записей по выбранному фильтру нет.</td></tr>
+                }
                 @foreach (var a in Model.AuditLogs)
                 {
                     <tr>
@@ -59,4 +63,12 @@
             </tbody>
         </table>
     </div>
+    @await Html.PartialAsync("_Pagination", new PaginationModel
+    {
+        Controller = "Admin", Action = "Audit",
+        Page = Model.AuditPage, PageSize = Model.AuditPageSize, TotalCount = Model.FilteredAuditLogs,
+        PageParam = "page", Fragment = "audit",
+        AriaLabel = "Страницы журнала аудита",
+        RouteValues = Paging.Route(("q", Model.Query), ("dateFrom", Model.DateFrom), ("dateTo", Model.DateTo))
+    })
 </div>

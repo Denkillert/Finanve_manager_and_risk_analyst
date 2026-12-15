@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text;
 using FinanveManager.Data.Persistence;
 using FinanveManager.Data.Services;
+using FinanveManager.Web.Models;
 using FinanveManager.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -53,7 +54,7 @@ public class ReportsController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index(string? reportType = null, string? q = null, CancellationToken ct = default)
+    public async Task<IActionResult> Index(string? reportType = null, string? q = null, int page = 1, CancellationToken ct = default)
     {
         var model = await WebPortfolioHelper.BuildReportAsync(_db, _budgetService, NormalizeReportForRole(reportType), ct);
         model.Query = q?.Trim();
@@ -67,6 +68,12 @@ public class ReportsController : Controller
                     && cell.Contains(term, StringComparison.OrdinalIgnoreCase)))
                 .ToList();
         }
+
+        // На экране показываем страницу из 10 строк; печать и выгрузки CSV/XLSX используют полный набор строк.
+        model.FilteredRows = model.Rows.Count;
+        model.PageSize = Paging.DefaultPageSize;
+        model.Rows = Paging.Slice(model.Rows, ref page, model.PageSize);
+        model.Page = page;
 
         return View(model);
     }

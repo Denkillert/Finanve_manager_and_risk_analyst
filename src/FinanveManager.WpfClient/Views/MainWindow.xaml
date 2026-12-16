@@ -408,16 +408,16 @@
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="Код" Binding="{Binding Code}" Width="105"/>
                                         <DataGridTextColumn Header="Проект" Binding="{Binding Name}" Width="240"/>
-                                        <DataGridTextColumn Header="Цена V" Binding="{Binding ContractValue, StringFormat=N0}" Width="90"/>
-                                        <DataGridTextColumn Header="BAC" Binding="{Binding Bac, StringFormat=N0}" Width="90"/>
-                                        <DataGridTextColumn Header="PV" Binding="{Binding Pv, StringFormat=N0}" Width="80"/>
-                                        <DataGridTextColumn Header="EV" Binding="{Binding Ev, StringFormat=N0}" Width="80"/>
-                                        <DataGridTextColumn Header="AC" Binding="{Binding Ac, StringFormat=N0}" Width="80"/>
+                                        <DataGridTextColumn Header="Цена V, тыс. BYN" Binding="{Binding ContractValue, StringFormat=N0}" Width="120"/>
+                                        <DataGridTextColumn Header="BAC, тыс. BYN" Binding="{Binding Bac, StringFormat=N0}" Width="120"/>
+                                        <DataGridTextColumn Header="PV, тыс. BYN" Binding="{Binding Pv, StringFormat=N0}" Width="105"/>
+                                        <DataGridTextColumn Header="EV, тыс. BYN" Binding="{Binding Ev, StringFormat=N0}" Width="105"/>
+                                        <DataGridTextColumn Header="AC, тыс. BYN" Binding="{Binding Ac, StringFormat=N0}" Width="105"/>
                                         <DataGridTextColumn Header="CPI" Binding="{Binding CpiText}" Width="70"/>
                                         <DataGridTextColumn Header="SPI" Binding="{Binding SpiText}" Width="70"/>
-                                        <DataGridTextColumn Header="EAC" Binding="{Binding Eac, StringFormat=N2}" Width="95"/>
-                                        <DataGridTextColumn Header="Резерв P80" Binding="{Binding ReserveP80, StringFormat=N2}" Width="95"/>
-                                        <DataGridTextColumn Header="Фин. рез." Binding="{Binding FinancialResult, StringFormat=N2}" Width="*"/>
+                                        <DataGridTextColumn Header="EAC, тыс. BYN" Binding="{Binding Eac, StringFormat=N2}" Width="125"/>
+                                        <DataGridTextColumn Header="Резерв P80, тыс. BYN" Binding="{Binding ReserveP80, StringFormat=N2}" Width="135"/>
+                                        <DataGridTextColumn Header="Фин. рез., тыс. BYN" Binding="{Binding FinancialResult, StringFormat=N2}" Width="*"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </StackPanel>
@@ -437,7 +437,7 @@
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="Номер" Binding="{Binding Number}" Width="135"/>
                                             <DataGridTextColumn Header="Статус" Binding="{Binding StatusText}" Width="120"/>
-                                            <DataGridTextColumn Header="К оплате" Binding="{Binding PayableAmount, StringFormat=N2}" Width="85"/>
+                                            <DataGridTextColumn Header="К оплате, тыс. BYN" Binding="{Binding PayableAmount, StringFormat=N2}" Width="130"/>
                                             <DataGridTextColumn Header="Дата" Binding="{Binding PlannedDate, StringFormat=dd.MM.yyyy}" Width="85"/>
                                             <DataGridTextColumn Header="Примечание" Binding="{Binding NoteText}" Width="*" ElementStyle="{StaticResource TrimmedCellText}"/>
                                         </DataGrid.Columns>
@@ -461,10 +461,10 @@
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="День" Binding="{Binding DayIndex}" Width="50"/>
                                             <DataGridTextColumn Header="Дата" Binding="{Binding Date, StringFormat=dd.MM.yyyy}" Width="88"/>
-                                            <DataGridTextColumn Header="Поступ. P" Binding="{Binding Inflows, StringFormat=N0}" Width="75"/>
-                                            <DataGridTextColumn Header="Выпл. V" Binding="{Binding Outflows, StringFormat=N0}" Width="75"/>
-                                            <DataGridTextColumn Header="Остаток C(t)" Binding="{Binding ClosingBalance, StringFormat=N2}" Width="95"/>
-                                            <DataGridTextColumn Header="Разрыв" Binding="{Binding CashGap, StringFormat=N2}" Width="*"/>
+                                            <DataGridTextColumn Header="Поступ. P, тыс. BYN" Binding="{Binding Inflows, StringFormat=N0}" Width="125"/>
+                                            <DataGridTextColumn Header="Выпл. V, тыс. BYN" Binding="{Binding Outflows, StringFormat=N0}" Width="125"/>
+                                            <DataGridTextColumn Header="Остаток C(t), тыс. BYN" Binding="{Binding ClosingBalance, StringFormat=N2}" Width="140"/>
+                                            <DataGridTextColumn Header="Разрыв, тыс. BYN" Binding="{Binding CashGap, StringFormat=N2}" Width="*"/>
                                         </DataGrid.Columns>
                                     </DataGrid>
                                 </StackPanel>
@@ -510,11 +510,11 @@
                                         <ComboBox ItemsSource="{Binding Currencies}" SelectedItem="{Binding NewProjectCurrency}" Padding="6,5"/>
                                     </StackPanel>
                                     <StackPanel Width="105" Margin="0,0,10,8">
-                                        <TextBlock Text="Нач. остаток ДС" FontSize="11.5" Foreground="#43574F" Margin="0,0,0,3"/>
+                                        <TextBlock Text="Нач. остаток ДС (тыс. BYN)" FontSize="11.5" Foreground="#43574F" Margin="0,0,0,3"/>
                                         <TextBox Text="{Binding NewProjectInitialCash}" Padding="6,5"/>
                                     </StackPanel>
                                     <StackPanel Width="105" Margin="0,0,10,8">
-                                        <TextBlock Text="Мин. остаток ДС" FontSize="11.5" Foreground="#43574F" Margin="0,0,0,3"/>
+                                        <TextBlock Text="Мин. остаток ДС (тыс. BYN)" FontSize="11.5" Foreground="#43574F" Margin="0,0,0,3"/>
                                         <TextBox Text="{Binding NewProjectMinCash}" Padding="6,5"/>
                                     </StackPanel>
                                     <StackPanel Width="110" Margin="0,0,10,8">
@@ -549,7 +549,7 @@
                                     <TextBox Text="{Binding NewObjectName}" Width="180" Padding="6,5" Margin="0,0,8,6" ToolTip="Наименование объекта"/>
                                     <TextBox Text="{Binding NewObjectAddress}" Width="150" Padding="6,5" Margin="0,0,8,6" ToolTip="Адрес"/>
                                     <TextBox Text="{Binding NewStageName}" Width="190" Padding="6,5" Margin="0,0,8,6" ToolTip="Этап работ"/>
-                                    <TextBox Text="{Binding NewStagePvInput}" Width="90" Padding="6,5" Margin="0,0,8,6" ToolTip="PV этапа"/>
+                                    <TextBox Text="{Binding NewStagePvInput}" Width="90" Padding="6,5" Margin="0,0,8,6" ToolTip="PV этапа (тыс. BYN)"/>
                                     <Button Content="Добавить объект / этап" Command="{Binding AddObjectStageCommand}" Style="{StaticResource SecondaryButton}" Margin="0,0,0,6"/>
                                 </WrapPanel>
                             </StackPanel>
@@ -593,12 +593,12 @@
                                         <DataGridTextColumn Header="Проект" Binding="{Binding ProjectCode}" Width="100"/>
                                         <DataGridTextColumn Header="Объект" Binding="{Binding ObjectName}" Width="210"/>
                                         <DataGridTextColumn Header="Статья" Binding="{Binding CostItemCode}" Width="75"/>
-                                        <DataGridTextColumn Header="Бюджет B" Binding="{Binding ApprovedBudget, StringFormat=N2}" Width="95"/>
-                                        <DataGridTextColumn Header="Обязат. O" Binding="{Binding GrossObligations, StringFormat=N2}" Width="95"/>
-                                        <DataGridTextColumn Header="Оплач. F" Binding="{Binding PaidFact, StringFormat=N2}" Width="90"/>
-                                        <DataGridTextColumn Header="Заявки Q" Binding="{Binding SubmittedRequests, StringFormat=N2}" Width="90"/>
-                                        <DataGridTextColumn Header="Lдост" Binding="{Binding FreeLimit, StringFormat=N2}" Width="95"/>
-                                        <DataGridTextColumn Header="Oост" Binding="{Binding ObligationRemainder, StringFormat=N2}" Width="*"/>
+                                        <DataGridTextColumn Header="Бюджет B, тыс. BYN" Binding="{Binding ApprovedBudget, StringFormat=N2}" Width="120"/>
+                                        <DataGridTextColumn Header="Обязат. O, тыс. BYN" Binding="{Binding GrossObligations, StringFormat=N2}" Width="120"/>
+                                        <DataGridTextColumn Header="Оплач. F, тыс. BYN" Binding="{Binding PaidFact, StringFormat=N2}" Width="115"/>
+                                        <DataGridTextColumn Header="Заявки Q, тыс. BYN" Binding="{Binding SubmittedRequests, StringFormat=N2}" Width="115"/>
+                                        <DataGridTextColumn Header="Lдост, тыс. BYN" Binding="{Binding FreeLimit, StringFormat=N2}" Width="115"/>
+                                        <DataGridTextColumn Header="Oост, тыс. BYN" Binding="{Binding ObligationRemainder, StringFormat=N2}" Width="*"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </StackPanel>
@@ -654,12 +654,12 @@
                                             <DataGridTextColumn Header="Статус" Binding="{Binding VersionStatusText}" Width="95"/>
                                             <DataGridTextColumn Header="Объект" Binding="{Binding ObjectName}" Width="180"/>
                                             <DataGridTextColumn Header="Статья" Binding="{Binding CostItemCode}" Width="65"/>
-                                            <DataGridTextColumn Header="Лимит" Binding="{Binding Amount, StringFormat=N2}" Width="*"/>
+                                            <DataGridTextColumn Header="Лимит, тыс. BYN" Binding="{Binding Amount, StringFormat=N2}" Width="*"/>
                                         </DataGrid.Columns>
                                     </DataGrid>
                                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0"
                                                 Visibility="{Binding CanManageBudgets, Converter={StaticResource BoolToVis}}">
-                                        <TextBlock Text="Новый лимит:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                        <TextBlock Text="Новый лимит (тыс. BYN):" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                         <TextBox Text="{Binding LimitAmountInput}" Width="120" Padding="6,5" Margin="0,0,8,0"/>
                                         <Button Content="Сохранить лимит" Command="{Binding UpdateLimitCommand}" Style="{StaticResource SecondaryButton}"/>
                                     </StackPanel>
@@ -769,7 +769,7 @@
                                         <DataGridTextColumn Header="Тип" Binding="{Binding TypeText}" Width="125"/>
                                         <DataGridTextColumn Header="Договор" Binding="{Binding ContractNumber}" Width="120"/>
                                         <DataGridTextColumn Header="Статья" Binding="{Binding CostItemCode}" Width="65"/>
-                                        <DataGridTextColumn Header="К оплате" Binding="{Binding PayableAmount, StringFormat=N2}" Width="90"/>
+                                        <DataGridTextColumn Header="К оплате, тыс." Binding="{Binding PayableAmount, StringFormat=N2}" Width="110"/>
                                         <DataGridTextColumn Header="Вал." Binding="{Binding Currency}" Width="50"/>
                                         <DataGridTextColumn Header="Дата" Binding="{Binding PlannedDate, StringFormat=dd.MM.yyyy}" Width="88"/>
                                         <DataGridTextColumn Header="Статус" Binding="{Binding StatusText}" Width="170"/>
@@ -838,7 +838,7 @@
                                         <ComboBox ItemsSource="{Binding RequestTypes}" SelectedItem="{Binding NewReqType}" DisplayMemberPath="Title" Padding="6,5"/>
                                     </StackPanel>
                                     <StackPanel Width="110" Margin="0,0,12,8">
-                                        <TextBlock Text="Сумма" FontSize="11.5" Foreground="#43574F" Margin="0,0,0,3"/>
+                                        <TextBlock Text="Сумма, тыс." FontSize="11.5" Foreground="#43574F" Margin="0,0,0,3"/>
                                         <TextBox Text="{Binding NewReqAmount}" Padding="6,5"/>
                                     </StackPanel>
                                     <StackPanel Width="80" Margin="0,0,12,8">
@@ -883,16 +883,16 @@
                                         <TextBlock Text="Номер акта" FontSize="11.5" Foreground="#43574F" Margin="0,0,0,3"/>
                                         <TextBox Text="{Binding NewActNumber}" Padding="6,5"/>
                                     </StackPanel>
-                                    <StackPanel Width="100" Margin="0,0,12,8">
-                                        <TextBlock Text="Сумма Sакт" FontSize="11.5" Foreground="#43574F" Margin="0,0,0,3"/>
+                                    <StackPanel Width="130" Margin="0,0,12,8">
+                                        <TextBlock Text="Сумма Sакт, тыс. BYN" FontSize="11.5" Foreground="#43574F" Margin="0,0,0,3"/>
                                         <TextBox Text="{Binding NewActGross}" Padding="6,5"/>
                                     </StackPanel>
-                                    <StackPanel Width="100" Margin="0,0,12,8">
-                                        <TextBlock Text="Зачёт аванса" FontSize="11.5" Foreground="#43574F" Margin="0,0,0,3"/>
+                                    <StackPanel Width="130" Margin="0,0,12,8">
+                                        <TextBlock Text="Зачёт аванса, тыс. BYN" FontSize="11.5" Foreground="#43574F" Margin="0,0,0,3"/>
                                         <TextBox Text="{Binding NewActOffset}" Padding="6,5"/>
                                     </StackPanel>
-                                    <StackPanel Width="100" Margin="0,0,12,8">
-                                        <TextBlock Text="Удержание" FontSize="11.5" Foreground="#43574F" Margin="0,0,0,3"/>
+                                    <StackPanel Width="130" Margin="0,0,12,8">
+                                        <TextBlock Text="Удержание, тыс. BYN" FontSize="11.5" Foreground="#43574F" Margin="0,0,0,3"/>
                                         <TextBox Text="{Binding NewActRetention}" Padding="6,5"/>
                                     </StackPanel>
                                     <StackPanel Width="320" Margin="0,0,12,8">
@@ -929,8 +929,8 @@
                                     <DataGrid ItemsSource="{Binding Acts}" MaxHeight="300">
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="Номер" Binding="{Binding Number}" Width="95"/>
-                                            <DataGridTextColumn Header="Sакт" Binding="{Binding GrossAmount, StringFormat=N2}" Width="80"/>
-                                            <DataGridTextColumn Header="К оплате" Binding="{Binding NetAmount, StringFormat=N2}" Width="85"/>
+                                            <DataGridTextColumn Header="Sакт, тыс. BYN" Binding="{Binding GrossAmount, StringFormat=N2}" Width="115"/>
+                                            <DataGridTextColumn Header="К оплате, тыс. BYN" Binding="{Binding NetAmount, StringFormat=N2}" Width="120"/>
                                             <DataGridTextColumn Header="Работы" Binding="{Binding ActWorkDescription}" Width="*"/>
                                         </DataGrid.Columns>
                                     </DataGrid>
@@ -976,11 +976,11 @@
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="День" Binding="{Binding DayIndex}" Width="55"/>
                                             <DataGridTextColumn Header="Дата" Binding="{Binding Date, StringFormat=dd.MM.yyyy}" Width="90"/>
-                                            <DataGridTextColumn Header="Нач. остаток" Binding="{Binding OpeningBalance, StringFormat=N2}" Width="95"/>
-                                            <DataGridTextColumn Header="Поступ. P" Binding="{Binding Inflows, StringFormat=N2}" Width="85"/>
-                                            <DataGridTextColumn Header="Выпл. V" Binding="{Binding Outflows, StringFormat=N2}" Width="85"/>
-                                            <DataGridTextColumn Header="Кон. C(t)" Binding="{Binding ClosingBalance, StringFormat=N2}" Width="90"/>
-                                            <DataGridTextColumn Header="Разрыв" Binding="{Binding CashGap, StringFormat=N2}" Width="*"/>
+                                            <DataGridTextColumn Header="Нач. остаток, тыс. BYN" Binding="{Binding OpeningBalance, StringFormat=N2}" Width="125"/>
+                                            <DataGridTextColumn Header="Поступ. P, тыс. BYN" Binding="{Binding Inflows, StringFormat=N2}" Width="120"/>
+                                            <DataGridTextColumn Header="Выпл. V, тыс. BYN" Binding="{Binding Outflows, StringFormat=N2}" Width="120"/>
+                                            <DataGridTextColumn Header="Кон. C(t), тыс. BYN" Binding="{Binding ClosingBalance, StringFormat=N2}" Width="120"/>
+                                            <DataGridTextColumn Header="Разрыв, тыс. BYN" Binding="{Binding CashGap, StringFormat=N2}" Width="*"/>
                                         </DataGrid.Columns>
                                     </DataGrid>
                                 </StackPanel>
@@ -991,7 +991,7 @@
                                     <DataGrid ItemsSource="{Binding ScheduleItems}" SelectedItem="{Binding SelectedScheduleItem}" MaxHeight="380">
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="Дата" Binding="{Binding PlannedDate, StringFormat=dd.MM.yyyy}" Width="88"/>
-                                            <DataGridTextColumn Header="Сумма" Binding="{Binding Amount, StringFormat=N2}" Width="85"/>
+                                            <DataGridTextColumn Header="Сумма, тыс. BYN" Binding="{Binding Amount, StringFormat=N2}" Width="125"/>
                                             <DataGridTextColumn Header="Описание" Binding="{Binding Description}" Width="*"/>
                                         </DataGrid.Columns>
                                     </DataGrid>
@@ -1022,11 +1022,11 @@
                                         <DataGridTextColumn Header="Контрагент" Binding="{Binding Counterparty}" Width="210" ElementStyle="{StaticResource TrimmedCellText}"/>
                                         <DataGridTextColumn Header="УНП" Binding="{Binding Unp}" Width="90"/>
                                         <DataGridTextColumn Header="Направление" Binding="{Binding DirectionText}" Width="200" ElementStyle="{StaticResource TrimmedCellText}"/>
-                                        <DataGridTextColumn Header="Сумма" Binding="{Binding EffectiveAmount, StringFormat=N2}" Width="95"/>
+                                        <DataGridTextColumn Header="Сумма, тыс." Binding="{Binding EffectiveAmount, StringFormat=N2}" Width="110"/>
                                         <DataGridTextColumn Header="Вал." Binding="{Binding Currency}" Width="48"/>
-                                        <DataGridTextColumn Header="Обязат. O" Binding="{Binding GrossObligations, StringFormat=N2}" Width="90"/>
-                                        <DataGridTextColumn Header="Оплач. F" Binding="{Binding PaidAmount, StringFormat=N2}" Width="90"/>
-                                        <DataGridTextColumn Header="Остаток" Binding="{Binding RemainderAmount, StringFormat=N2}" Width="*"/>
+                                        <DataGridTextColumn Header="Обязат. O, тыс. BYN" Binding="{Binding GrossObligations, StringFormat=N2}" Width="120"/>
+                                        <DataGridTextColumn Header="Оплач. F, тыс. BYN" Binding="{Binding PaidAmount, StringFormat=N2}" Width="115"/>
+                                        <DataGridTextColumn Header="Остаток, тыс. BYN" Binding="{Binding RemainderAmount, StringFormat=N2}" Width="*"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </StackPanel>
@@ -1046,7 +1046,7 @@
                                         <DataGridTextColumn Header="Объект" Binding="{Binding ObjectName}" Width="175" ElementStyle="{StaticResource TrimmedCellText}"/>
                                         <DataGridTextColumn Header="Кол-во" Binding="{Binding Quantity, StringFormat=N3}" Width="72"/>
                                         <DataGridTextColumn Header="Ед." Binding="{Binding Unit}" Width="48"/>
-                                        <DataGridTextColumn Header="Согласовано" Binding="{Binding AgreedTotal, StringFormat=N2}" Width="95"/>
+                                        <DataGridTextColumn Header="Согласовано, BYN" Binding="{Binding AgreedTotal, StringFormat=N2}" Width="140"/>
                                         <DataGridTextColumn Header="Срок" Binding="{Binding RequiredDate, StringFormat=dd.MM.yyyy}" Width="86"/>
                                         <DataGridTextColumn Header="Статус" Binding="{Binding StatusText}" Width="160"/>
                                         <DataGridTextColumn Header="Поставщик" Binding="{Binding SupplierName}" Width="*" ElementStyle="{StaticResource TrimmedCellText}"/>
@@ -1171,7 +1171,7 @@
                                     <TextBox Text="{Binding NewContractNumber}" Width="115" Padding="6,5" Margin="0,0,8,8" ToolTip="Номер договора"/>
                                     <TextBox Text="{Binding NewContractCounterparty}" Width="190" Padding="6,5" Margin="0,0,8,8" ToolTip="Контрагент"/>
                                     <TextBox Text="{Binding NewContractUnp}" Width="95" Padding="6,5" Margin="0,0,8,8" ToolTip="УНП"/>
-                                    <TextBox Text="{Binding NewContractAmount}" Width="105" Padding="6,5" Margin="0,0,8,8" ToolTip="Сумма договора"/>
+                                    <TextBox Text="{Binding NewContractAmount}" Width="105" Padding="6,5" Margin="0,0,8,8" ToolTip="Сумма договора (тыс. BYN)"/>
                                     <TextBox Text="{Binding NewContractSpec}" Width="230" Padding="6,5" Margin="0,0,8,8" ToolTip="Спецификация / предмет"/>
                                     <Button Content="Зарегистрировать договор" Command="{Binding CreateContractCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,0,8"/>
                                 </WrapPanel>
@@ -1186,9 +1186,9 @@
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="Договор" Binding="{Binding ContractNumber}" Width="130"/>
                                         <DataGridTextColumn Header="Источник" Binding="{Binding FundingSource}" Width="160"/>
-                                        <DataGridTextColumn Header="Аванс A" Binding="{Binding Amount, StringFormat=N2}" Width="85"/>
-                                        <DataGridTextColumn Header="Зачтено" Binding="{Binding UsedAmount, StringFormat=N2}" Width="85"/>
-                                        <DataGridTextColumn Header="Остаток Aост" Binding="{Binding Remainder, StringFormat=N2}" Width="95"/>
+                                        <DataGridTextColumn Header="Аванс A, тыс. BYN" Binding="{Binding Amount, StringFormat=N2}" Width="120"/>
+                                        <DataGridTextColumn Header="Зачтено, тыс. BYN" Binding="{Binding UsedAmount, StringFormat=N2}" Width="120"/>
+                                        <DataGridTextColumn Header="Остаток Aост, тыс. BYN" Binding="{Binding Remainder, StringFormat=N2}" Width="140"/>
                                         <DataGridTextColumn Header="Kисп %" Binding="{Binding UtilizationPercent, StringFormat=N1}" Width="70"/>
                                         <DataGridTextColumn Header="Срок" Binding="{Binding DueDate, StringFormat=dd.MM.yyyy}" Width="88"/>
                                         <DataGridTextColumn Header="Статус" Binding="{Binding StatusText}" Width="*"/>
@@ -1196,7 +1196,7 @@
                                 </DataGrid>
                                 <StackPanel Orientation="Horizontal" Margin="0,10,0,0"
                                             Visibility="{Binding CanOffsetAdvance, Converter={StaticResource BoolToVis}}">
-                                    <TextBlock Text="Сумма зачёта:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock Text="Сумма зачёта (тыс. BYN):" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                     <TextBox Text="{Binding AdvanceOffsetInput}" Width="110" Padding="6,5" Margin="0,0,8,0"/>
                                     <Button Content="Зачесть аванс" Command="{Binding OffsetAdvanceCommand}" Style="{StaticResource SecondaryButton}"/>
                                 </StackPanel>
@@ -1322,11 +1322,11 @@
                                         <DataGridTextColumn Header="Событие" Binding="{Binding Event}" Width="320" ElementStyle="{StaticResource TrimmedCellText}"/>
                                         <DataGridTextColumn Header="Владелец" Binding="{Binding OwnerRole}" Width="200" ElementStyle="{StaticResource TrimmedCellText}"/>
                                         <DataGridTextColumn Header="p" Binding="{Binding Probability, StringFormat=P0}" Width="50"/>
-                                        <DataGridTextColumn Header="Ущерб C" Binding="{Binding MonetaryImpact, StringFormat=N0}" Width="75"/>
+                                        <DataGridTextColumn Header="Ущерб C, тыс. BYN" Binding="{Binding MonetaryImpact, StringFormat=N0}" Width="120"/>
                                         <DataGridTextColumn Header="R" Binding="{Binding IntegralScore}" Width="40"/>
                                         <DataGridTextColumn Header="Зона" Binding="{Binding Zone}" Width="100"/>
-                                        <DataGridTextColumn Header="EMV" Binding="{Binding Emv, StringFormat=N2}" Width="75"/>
-                                        <DataGridTextColumn Header="Остат. EMV" Binding="{Binding ResidualEmv, StringFormat=N2}" Width="80"/>
+                                        <DataGridTextColumn Header="EMV, тыс. BYN" Binding="{Binding Emv, StringFormat=N2}" Width="120"/>
+                                        <DataGridTextColumn Header="Остат. EMV, тыс. BYN" Binding="{Binding ResidualEmv, StringFormat=N2}" Width="135"/>
                                         <DataGridTextColumn Header="Статус" Binding="{Binding StatusText}" Width="*"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
@@ -1334,7 +1334,7 @@
                                 <WrapPanel Margin="0,10,0,0" Visibility="{Binding CanEditRisks, Converter={StaticResource BoolToVis}}">
                                     <TextBlock Text="Переоценка выбранного риска: p =" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                     <TextBox Text="{Binding EditRiskProb}" Width="65" Padding="6,5" Margin="0,0,10,0"/>
-                                    <TextBlock Text="Ущерб C =" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBlock Text="Ущерб C, тыс. BYN =" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                     <TextBox Text="{Binding EditRiskImpact}" Width="85" Padding="6,5" Margin="0,0,10,0"/>
                                     <Button Content="Обновить оценку" Command="{Binding UpdateRiskCommand}" Style="{StaticResource PrimaryButton}"/>
                                 </WrapPanel>
@@ -1354,7 +1354,7 @@
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="Фактор" Binding="{Binding FactorName}" Width="210"/>
                                             <DataGridTextColumn Header="Сдвиг" Binding="{Binding RangeLabel}" Width="90"/>
-                                            <DataGridTextColumn Header="ΔEAC" Binding="{Binding ImpactOnEac, StringFormat=N2}" Width="*"/>
+                                            <DataGridTextColumn Header="ΔEAC, тыс. BYN" Binding="{Binding ImpactOnEac, StringFormat=N2}" Width="*"/>
                                         </DataGrid.Columns>
                                     </DataGrid>
                                 </StackPanel>
@@ -1366,8 +1366,8 @@
                                     <WrapPanel>
                                         <TextBox Text="{Binding NewRiskCode}" Width="70" Padding="6,5" Margin="0,0,8,8"/>
                                         <TextBox Text="{Binding NewRiskEvent}" Width="260" Padding="6,5" Margin="0,0,8,8"/>
-                                        <TextBox Text="{Binding NewRiskProb}" Width="65" Padding="6,5" Margin="0,0,8,8"/>
-                                        <TextBox Text="{Binding NewRiskImpact}" Width="80" Padding="6,5" Margin="0,0,8,8"/>
+                                        <TextBox Text="{Binding NewRiskProb}" Width="65" Padding="6,5" Margin="0,0,8,8" ToolTip="Вероятность p (0…1)"/>
+                                        <TextBox Text="{Binding NewRiskImpact}" Width="80" Padding="6,5" Margin="0,0,8,8" ToolTip="Ущерб C (тыс. BYN)"/>
                                         <Button Content="Добавить риск" Command="{Binding CreateRiskCommand}" Style="{StaticResource SecondaryButton}" Margin="0,0,0,8"/>
                                     </WrapPanel>
                                 </StackPanel>
@@ -1384,7 +1384,7 @@
                                         <ComboBox ItemsSource="{Binding ReportChoices}" SelectedItem="{Binding SelectedReportChoice}"
                                                   DisplayMemberPath="Title" Width="320" Padding="6,5" Margin="0,0,8,0"/>
                                         <Button Content="Сформировать" Command="{Binding LoadReportCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"/>
-                                        <Button Content="Экспорт в CSV" Click="ExportReportCsvButton_OnClick" Style="{StaticResource SuccessButton}"/>
+                                        <Button x:Name="ReportExportButton" Content="Экспорт в CSV" Click="ExportReportButton_OnClick" Style="{StaticResource SuccessButton}"/>
                                     </StackPanel>
                                     <StackPanel>
                                         <TextBlock Text="Регламентная отчётность" FontSize="14" FontWeight="SemiBold"/>

@@ -39,8 +39,11 @@
             }
         </div>
         <div class="inline-form">
-            <a class="btn btn-success btn-sm" asp-controller="Reports" asp-action="ExportXlsx" asp-route-reportType="@Model.ReportType">Скачать Excel (.xlsx)</a>
-            <a class="btn btn-outline btn-sm" asp-controller="Reports" asp-action="ExportCsv" asp-route-reportType="@Model.ReportType">CSV для обмена</a>
+            <a class="btn btn-success btn-sm" asp-controller="Reports" asp-action="ExportXlsx" asp-route-reportType="@Model.ReportType">@(roleCode == "CEO" ? "Сохранить в Excel (.xlsx)" : "Скачать Excel (.xlsx)")</a>
+            @if (roleCode != "CEO")
+            {
+                <a class="btn btn-outline btn-sm" asp-controller="Reports" asp-action="ExportCsv" asp-route-reportType="@Model.ReportType">CSV для обмена</a>
+            }
             <a class="btn btn-outline btn-sm" target="_blank" asp-controller="Reports" asp-action="Print" asp-route-reportType="@Model.ReportType">Печать / PDF</a>
         </div>
     </div>

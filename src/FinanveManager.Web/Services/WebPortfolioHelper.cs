@@ -187,7 +187,7 @@ public static class WebPortfolioHelper
                     ReportType = reportType,
                     Title = "Прогноз стоимости проектов (метод освоенного объёма EVM)",
                     Subtitle = "Показатели CPI, SPI, ETC, EAC и финансовый результат с учётом резерва P80",
-                    Headers = ["Код", "Проект", "Цена V / BAC", "PV / EV / AC", "CPI / SPI", "EAC / Фин. рез. (с P80)"],
+                    Headers = ["Код", "Проект", "Цена V / BAC, тыс. BYN", "PV / EV / AC, тыс. BYN", "CPI / SPI", "EAC / Фин. рез. (с P80), тыс. BYN"],
                     Rows = forecasts.Select(f => new List<string>
                     {
                         f.Project.Code,
@@ -209,7 +209,7 @@ public static class WebPortfolioHelper
                     ReportType = reportType,
                     Title = "Реестр рисков и расчёт резерва P80",
                     Subtitle = $"ΣEMV = {summary.TotalEmv:N2} тыс. BYN, σ = {summary.Sigma:N2} тыс. BYN, резерв P80 = {summary.ReserveP80:N2} тыс. BYN, остаточный EMV = {summary.TotalResidualEmv:N2} тыс. BYN",
-                    Headers = ["Код", "Событие", "p / Ущерб C", "Интеграл R", "EMV / Остат. EMV", "Владелец / Статус"],
+                    Headers = ["Код", "Событие", "p / Ущерб C, тыс. BYN", "Интеграл R", "EMV / Остат. EMV, тыс. BYN", "Владелец / Статус"],
                     Rows = risks.Select(r => new List<string>
                     {
                         r.Code,
@@ -231,7 +231,7 @@ public static class WebPortfolioHelper
                     ReportType = reportType,
                     Title = "Договоры, обязательства и контроль выданных авансов",
                     Subtitle = "Контроль остатков Aост = A − Aисп и доли использования Kисп",
-                    Headers = ["Договор", "Контрагент", "Аванс A", "Зачтено Aисп", "Остаток Aост / Kисп %", "Срок / Статус"],
+                    Headers = ["Договор", "Контрагент", "Аванс A, тыс. BYN", "Зачтено Aисп, тыс. BYN", "Остаток Aост, тыс. BYN / Kисп, %", "Срок / Статус"],
                     Rows = advances.Select(a =>
                     {
                         contracts.TryGetValue(a.ContractId, out var c);
@@ -256,12 +256,12 @@ public static class WebPortfolioHelper
                     ReportType = reportType,
                     Title = "Реестр платёжных заявок и нарушений лимитов",
                     Subtitle = "Статусы заявок, блокировки перерасхода (UC04) и ЭЦП",
-                    Headers = ["Номер", "Тип", "К оплате", "Дата", "Статус", "Причина блокировки / ЭЦП"],
+                    Headers = ["Номер", "Тип", "К оплате, тыс. BYN", "Дата", "Статус", "Причина блокировки / ЭЦП"],
                     Rows = reqs.Select(r => new List<string>
                     {
                         r.Number,
                         RussianLabels.RequestTypeName(r.Type),
-                        $"{r.PayableAmount:N2} {r.Currency}",
+                        r.PayableAmount.ToString("N2"),
                         r.PlannedPaymentDate.ToString("dd.MM.yyyy"),
                         RussianLabels.RequestStatusName(r.Status),
                         r.BlockReason ?? r.EdsSignatureThumbprint ?? r.Purpose ?? "—"
@@ -319,7 +319,7 @@ public static class WebPortfolioHelper
                     ReportType = reportType,
                     Title = "Прогноз движения денежных средств на 6 месяцев",
                     Subtitle = $"Начальный остаток {openingCash:N2} тыс. BYN; минимальный остаток по портфелю {projects.Sum(p => p.MinCashBalance):N2} тыс. BYN",
-                    Headers = ["Месяц", "Поступления", "Платежи", "Чистый поток", "Остаток на конец", "Оценка ликвидности"],
+                    Headers = ["Месяц", "Поступления, тыс. BYN", "Платежи, тыс. BYN", "Чистый поток, тыс. BYN", "Остаток на конец, тыс. BYN", "Оценка ликвидности"],
                     Rows = rows
                 };
             }
@@ -340,7 +340,7 @@ public static class WebPortfolioHelper
                     ReportType = reportType,
                     Title = "Сводный отчёт руководителя организации по портфелю",
                     Subtitle = $"Портфель (проектов: {forecasts.Count}); контрактная стоимость {contractValue:N2} тыс. BYN; BAC {bac:N2} тыс. BYN; AC {ac:N2} тыс. BYN; резерв P80 {reserve:N2} тыс. BYN",
-                    Headers = ["Код", "Проект", "Цена / BAC", "Освоено EV / AC", "EAC", "Фин. результат с P80", "Риск-резерв P80"],
+                    Headers = ["Код", "Проект", "Цена / BAC, тыс. BYN", "Освоено EV / AC, тыс. BYN", "EAC, тыс. BYN", "Фин. результат с P80, тыс. BYN", "Риск-резерв P80, тыс. BYN"],
                     Rows = forecasts.Select(f => new List<string>
                     {
                         f.Project.Code,
@@ -399,7 +399,7 @@ public static class WebPortfolioHelper
                     ReportType = reportType,
                     Title = "Ликвидность и покрытие обязательств по проектам",
                     Subtitle = "Остаток денежных средств, непокрытые обязательства и коэффициент покрытия",
-                    Headers = ["Код", "Проект", "Начальный остаток", "Израсходовано", "Доступно", "Обязательства", "Покрытие"],
+                    Headers = ["Код", "Проект", "Начальный остаток, тыс. BYN", "Израсходовано, тыс. BYN", "Доступно, тыс. BYN", "Обязательства, тыс. BYN", "Покрытие, %"],
                     Rows = rows
                 };
             }
@@ -418,7 +418,7 @@ public static class WebPortfolioHelper
                     ReportType = reportType,
                     Title = "Критические риски, требующие решения руководителя",
                     Subtitle = $"Критических рисков: {critical.Count}; ΣEMV = {summary.TotalEmv:N2} тыс. BYN; резерв P80 = {summary.ReserveP80:N2} тыс. BYN",
-                    Headers = ["Код", "Событие", "Причина", "Интеграл", "EMV", "Владелец", "Статус"],
+                    Headers = ["Код", "Событие", "Причина", "Интеграл", "EMV, тыс. BYN", "Владелец", "Статус"],
                     Rows = critical.Select(r => new List<string>
                     {
                         r.Code, r.Event, r.Cause, $"{r.IntegralScore} ({RiskCalculator.GetRiskZone(r.IntegralScore)})",
@@ -435,7 +435,7 @@ public static class WebPortfolioHelper
                     ReportType = "budget-plan-fact",
                     Title = "План-факт исполнения бюджета (vFreeLimit)",
                     Subtitle = "Формулы Lдост = B − O, Oост = O − F",
-                    Headers = ["Проект", "Объект / Статья", "Бюджет B", "Обязательства O", "Оплачено F / Заявки Q", "Lдост / Oост"],
+                    Headers = ["Проект", "Объект / Статья", "Бюджет B, тыс. BYN", "Обязательства O, тыс. BYN", "Оплачено F / Заявки Q, тыс. BYN", "Lдост / Oост, тыс. BYN"],
                     Rows = limits.Select(l => new List<string>
                     {
                         l.ProjectCode,

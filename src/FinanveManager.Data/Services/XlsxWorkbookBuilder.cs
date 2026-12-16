@@ -177,19 +177,21 @@ public sealed class XlsxWorkbook
             <numFmt numFmtId="165" formatCode="dd.mm.yyyy"/>
             <numFmt numFmtId="166" formatCode="#,##0.0000"/>
           </numFmts>
-          <fonts count="5">
+          <fonts count="6">
             <font><sz val="10"/><name val="Calibri"/><family val="2"/></font>
             <font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font>
             <font><b/><sz val="14"/><color rgb="FF0E2A28"/><name val="Calibri"/><family val="2"/></font>
             <font><b/><sz val="10"/><color rgb="FF10201E"/><name val="Calibri"/><family val="2"/></font>
             <font><sz val="9"/><color rgb="FF64706D"/><name val="Calibri"/><family val="2"/></font>
+            <font><b/><sz val="14"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font>
           </fonts>
-          <fills count="5">
+          <fills count="6">
             <fill><patternFill patternType="none"/></fill>
             <fill><patternFill patternType="gray125"/></fill>
             <fill><patternFill patternType="solid"><fgColor rgb="FF0E7C66"/><bgColor indexed="64"/></patternFill></fill>
             <fill><patternFill patternType="solid"><fgColor rgb="FFE7F1EE"/><bgColor indexed="64"/></patternFill></fill>
             <fill><patternFill patternType="solid"><fgColor rgb="FFFDF3E2"/><bgColor indexed="64"/></patternFill></fill>
+            <fill><patternFill patternType="solid"><fgColor rgb="FFF4F9F7"/><bgColor indexed="64"/></patternFill></fill>
           </fills>
           <borders count="3">
             <border><left/><right/><top/><bottom/><diagonal/></border>
@@ -208,12 +210,14 @@ public sealed class XlsxWorkbook
             </border>
           </borders>
           <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-          <cellXfs count="9">
+          <cellXfs count="14">
             <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
             <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">
               <alignment horizontal="center" vertical="center" wrapText="1"/>
             </xf>
-            <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+            <xf numFmtId="0" fontId="5" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1">
+              <alignment horizontal="left" vertical="center" indent="1"/>
+            </xf>
             <xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
             <xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
             <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1">
@@ -222,6 +226,15 @@ public sealed class XlsxWorkbook
             <xf numFmtId="0" fontId="3" fillId="3" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
             <xf numFmtId="164" fontId="3" fillId="3" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>
             <xf numFmtId="1" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
+            <xf numFmtId="0" fontId="0" fillId="5" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1">
+              <alignment wrapText="1" vertical="top"/>
+            </xf>
+            <xf numFmtId="164" fontId="0" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1"/>
+            <xf numFmtId="165" fontId="0" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1"/>
+            <xf numFmtId="1" fontId="0" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1"/>
+            <xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1">
+              <alignment horizontal="left" vertical="center" indent="1"/>
+            </xf>
           </cellXfs>
           <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
         </styleSheet>
@@ -233,6 +246,7 @@ public sealed class XlsxWorkbook
         sb.Append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>");
         sb.Append("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" ");
         sb.Append("xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">");
+        sb.Append("<sheetPr><pageSetUpPr fitToPage=\"1\"/></sheetPr>");
 
         sb.Append("<sheetViews><sheetView workbookViewId=\"0\"");
         if (sheet.FrozenRows > 0)
@@ -257,10 +271,18 @@ public sealed class XlsxWorkbook
         }
 
         sb.Append("<sheetData>");
+        int dataRowIndex = 0;
         for (int rowIndex = 0; rowIndex < sheet.Rows.Count; rowIndex++)
         {
             var row = sheet.Rows[rowIndex];
             int r = rowIndex + 1;
+            bool banded = false;
+            if (row.Kind == XlsxRowKind.Data)
+            {
+                banded = dataRowIndex % 2 == 1;
+                dataRowIndex++;
+            }
+
             sb.Append($"<row r=\"{r}\"");
             if (row.Height.HasValue)
                 sb.Append($" ht=\"{row.Height.Value.ToString(CultureInfo.InvariantCulture)}\" customHeight=\"1\"");
@@ -272,13 +294,37 @@ public sealed class XlsxWorkbook
                 if (cell is null)
                     continue;
 
-                AppendCell(sb, cell, ColumnLetter(colIndex) + r, textDates: false);
+                var style = banded ? ToBandStyle(cell.Style) : cell.Style;
+                AppendCell(sb, cell, ColumnLetter(colIndex) + r, textDates: false, style);
             }
             sb.Append("</row>");
         }
         sb.Append("</sheetData>");
 
+        if (sheet.AutoFilterEnabled && sheet.HeaderRowNumber > 0 && sheet.HeaderColumnCount > 0)
+        {
+            int lastDataRow = sheet.HeaderRowNumber;
+            for (int i = sheet.HeaderRowNumber; i < sheet.Rows.Count; i++)
+            {
+                if (sheet.Rows[i].Kind == XlsxRowKind.Data)
+                    lastDataRow = i + 1;
+            }
+            if (lastDataRow > sheet.HeaderRowNumber)
+            {
+                sb.Append($"<autoFilter ref=\"A{sheet.HeaderRowNumber}:{ColumnLetter(sheet.HeaderColumnCount - 1)}{lastDataRow}\"/>");
+            }
+        }
+
+        if (sheet.MergeRanges.Count > 0)
+        {
+            sb.Append($"<mergeCells count=\"{sheet.MergeRanges.Count}\">");
+            foreach (var merge in sheet.MergeRanges)
+                sb.Append($"<mergeCell ref=\"{merge}\"/>");
+            sb.Append("</mergeCells>");
+        }
+
         sb.Append("<pageMargins left=\"0.4\" right=\"0.4\" top=\"0.5\" bottom=\"0.5\" header=\"0.3\" footer=\"0.3\"/>");
+        sb.Append("<pageSetup paperSize=\"9\" orientation=\"landscape\" fitToWidth=\"1\" fitToHeight=\"0\"/>");
         sb.Append("</worksheet>");
         return sb.ToString();
     }
@@ -340,12 +386,27 @@ public sealed class XlsxWorkbook
         return sb.ToString();
     }
 
-    private static void AppendCell(StringBuilder sb, XlsxCell cell, string reference, bool textDates)
+    private static XlsxStyle ToBandStyle(XlsxStyle style) => style switch
     {
-        if (cell.Value is null || cell.Value is string s && s.Length == 0)
-            return;
+        XlsxStyle.Text => XlsxStyle.BandText,
+        XlsxStyle.Money => XlsxStyle.BandMoney,
+        XlsxStyle.Date => XlsxStyle.BandDate,
+        XlsxStyle.Integer => XlsxStyle.BandInteger,
+        _ => style
+    };
 
-        sb.Append($"<c r=\"{reference}\" s=\"{(int)cell.Style}\"");
+    private static void AppendCell(StringBuilder sb, XlsxCell cell, string reference, bool textDates, XlsxStyle? styleOverride = null)
+    {
+        var style = styleOverride ?? cell.Style;
+        if (cell.Value is null || cell.Value is string empty && empty.Length == 0)
+        {
+            // Пустые ячейки оформленной таблицы всё равно рисуем, чтобы сохранять сетку и заливку строки.
+            if (!textDates && style != XlsxStyle.Default)
+                sb.Append($"<c r=\"{reference}\" s=\"{(int)style}\"/>");
+            return;
+        }
+
+        sb.Append($"<c r=\"{reference}\" s=\"{(int)style}\"");
         if (textDates && cell.Value is DateTime textDate)
         {
             sb.Append($" t=\"inlineStr\"><is><t>{Escape(textDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture))}</t></is></c>");
@@ -403,7 +464,12 @@ public enum XlsxStyle
     Text = 5,
     TotalText = 6,
     TotalMoney = 7,
-    Integer = 8
+    Integer = 8,
+    BandText = 9,
+    BandMoney = 10,
+    BandDate = 11,
+    BandInteger = 12,
+    Subtitle = 13
 }
 
 public sealed class XlsxCell
@@ -440,6 +506,11 @@ public sealed class XlsxSheet
     public string Name { get; }
     internal List<XlsxRow> Rows { get; } = new();
     internal List<double> ColumnWidths { get; } = new();
+    private readonly List<string> _mergeRanges = new();
+    internal IReadOnlyList<string> MergeRanges => _mergeRanges;
+    internal int HeaderRowNumber { get; private set; }
+    internal int HeaderColumnCount { get; private set; }
+    internal bool AutoFilterEnabled { get; private set; }
     public int FrozenRows { get; private set; }
 
     internal XlsxSheet(string name) => Name = name;
@@ -447,6 +518,15 @@ public sealed class XlsxSheet
     public int RowCount => Rows.Count;
 
     internal bool HasDataTable => Rows.Any(r => r.Kind == XlsxRowKind.Header);
+
+    private int ResolveSpan(int requested) =>
+        requested > 1 ? requested : Math.Max(1, ColumnWidths.Count);
+
+    public XlsxSheet EnableAutoFilter()
+    {
+        AutoFilterEnabled = true;
+        return this;
+    }
 
     public XlsxSheet SetWidths(params double[] widths)
     {
@@ -463,17 +543,27 @@ public sealed class XlsxSheet
 
     public XlsxSheet AddTitle(string text, int columnSpan = 0)
     {
-        var row = new XlsxRow { Height = 22, Kind = XlsxRowKind.Title };
+        int span = ResolveSpan(columnSpan);
+        var row = new XlsxRow { Height = 28, Kind = XlsxRowKind.Title };
         row.Cells.Add(new XlsxCell(text, XlsxStyle.Title));
-        for (int i = 1; i < Math.Max(1, columnSpan); i++)
-            row.Cells.Add(new XlsxCell(null, XlsxStyle.Default));
+        for (int i = 1; i < span; i++)
+            row.Cells.Add(new XlsxCell(null, XlsxStyle.Title));
         Rows.Add(row);
+        if (span > 1)
+            _mergeRanges.Add($"A{Rows.Count}:{XlsxWorkbook.ColumnLetter(span - 1)}{Rows.Count}");
         return this;
     }
 
-    public XlsxSheet AddSubtitle(string text)
+    public XlsxSheet AddSubtitle(string text, int columnSpan = 0)
     {
-        Rows.Add(new XlsxRow { Kind = XlsxRowKind.Subtitle, Cells = { new XlsxCell(text, XlsxStyle.Default) } });
+        int span = ResolveSpan(columnSpan);
+        var row = new XlsxRow { Height = 16, Kind = XlsxRowKind.Subtitle };
+        row.Cells.Add(new XlsxCell(text, XlsxStyle.Subtitle));
+        for (int i = 1; i < span; i++)
+            row.Cells.Add(new XlsxCell(null, XlsxStyle.Subtitle));
+        Rows.Add(row);
+        if (span > 1)
+            _mergeRanges.Add($"A{Rows.Count}:{XlsxWorkbook.ColumnLetter(span - 1)}{Rows.Count}");
         return this;
     }
 
@@ -485,10 +575,12 @@ public sealed class XlsxSheet
 
     public XlsxSheet AddHeader(params object?[] cells)
     {
-        var row = new XlsxRow { Height = 30, Kind = XlsxRowKind.Header };
+        var row = new XlsxRow { Height = 32, Kind = XlsxRowKind.Header };
         foreach (var cell in cells)
             row.Cells.Add(new XlsxCell(cell, XlsxStyle.Header));
         Rows.Add(row);
+        HeaderRowNumber = Rows.Count;
+        HeaderColumnCount = cells.Length;
         return this;
     }
 

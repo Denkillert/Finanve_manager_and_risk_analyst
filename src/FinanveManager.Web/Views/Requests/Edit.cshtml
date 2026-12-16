@@ -54,22 +54,22 @@
         </div>
 
         <div class="field">
-            <label>Сумма по акту / счёту</label>
+            <label>Сумма по акту / счёту, тыс. BYN</label>
             <input type="number" step="0.01" min="0.01" name="actAmount"
                    value="@r.ActAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)" required />
         </div>
         <div class="field">
-            <label>Зачёт аванса</label>
+            <label>Зачёт аванса, тыс. BYN</label>
             <input type="number" step="0.01" min="0" name="advanceOffset"
                    value="@r.AdvanceOffset.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
         </div>
         <div class="field">
-            <label>Гарантийное удержание</label>
+            <label>Гарантийное удержание, тыс. BYN</label>
             <input type="number" step="0.01" min="0" name="retentionAmount"
                    value="@r.RetentionAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
         </div>
         <div class="field">
-            <label>Сумма заявки (для аванса)</label>
+            <label>Сумма заявки (для аванса), тыс. BYN</label>
             <input type="number" step="0.01" min="0" name="amount"
                    value="@r.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
         </div>

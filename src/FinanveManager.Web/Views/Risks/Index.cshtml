@@ -81,7 +81,7 @@
                 </div>
             </div>
             <div class="kpi-value green">@Model.Summary.TotalResidualEmv.ToString("N2") <span style="font-size:13px;font-weight:600;color:var(--muted)">тыс. BYN</span></div>
-            <div class="kpi-sub">Снижение риска ΔEMV: −@Model.Summary.EmvReduction.ToString("N2")</div>
+            <div class="kpi-sub">Снижение риска ΔEMV: −@Model.Summary.EmvReduction.ToString("N2") тыс. BYN</div>
         </div>
     </div>
 </div>
@@ -137,9 +137,9 @@
                     <th>Код</th>
                     <th>Событие и меры снижения</th>
                     <th class="num">Вероятность p</th>
-                    <th class="num">Ущерб C</th>
+                    <th class="num">Ущерб C, тыс. BYN</th>
                     <th>Интеграл R (Зона)</th>
-                    <th class="num">EMV / Остат. EMV</th>
+                    <th class="num">EMV / Остат. EMV, тыс. BYN</th>
                     <th>Статус</th>
                     <th>Переоценка</th>
                 </tr>
@@ -212,9 +212,9 @@
                 <thead>
                     <tr>
                         <th>Фактор</th>
-                        <th class="num">База</th>
+                        <th class="num">База, тыс. BYN</th>
                         <th>Сдвиг</th>
-                        <th class="num">Влияние ΔEAC</th>
+                        <th class="num">Влияние ΔEAC, тыс. BYN</th>
                         <th title="Относительный размах влияния на EAC">Размах</th>
                     </tr>
                 </thead>

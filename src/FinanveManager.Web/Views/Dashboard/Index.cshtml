@@ -109,20 +109,20 @@
                 <tr>
                     <th>Код</th>
                     <th>Проект</th>
-                    <th class="num">Цена V</th>
-                    <th class="num">BAC</th>
-                    <th class="num">PV / EV / AC</th>
+                    <th class="num">Цена V, тыс. BYN</th>
+                    <th class="num">BAC, тыс. BYN</th>
+                    <th class="num">PV / EV / AC, тыс. BYN</th>
                     <th class="num">CPI</th>
                     <th class="num">SPI</th>
-                    <th class="num">EAC</th>
+                    <th class="num">EAC, тыс. BYN</th>
                     @if (canSeeRisks)
                     {
-                        <th class="num">Резерв P80</th>
-                        <th class="num">Фин. результат Rфин</th>
+                        <th class="num">Резерв P80, тыс. BYN</th>
+                        <th class="num">Фин. результат Rфин, тыс. BYN</th>
                     }
                     else
                     {
-                        <th class="num">Маржа (V − EAC)</th>
+                        <th class="num">Маржа (V − EAC), тыс. BYN</th>
                     }
                 </tr>
             </thead>
@@ -181,7 +181,7 @@
                         <tr>
                             <th>Номер</th>
                             <th>Статус</th>
-                            <th class="num">К оплате</th>
+                            <th class="num">К оплате, тыс. BYN</th>
                             <th>Дата</th>
                             <th>Примечание</th>
                         </tr>
@@ -194,7 +194,7 @@
                             <tr>
                                 <td><strong>@r.Number</strong></td>
                                 <td><span class="badge @cls">@RussianLabels.RequestStatusName(r.Status)</span></td>
-                                <td class="num">@r.PayableAmount.ToString("N2") @r.Currency</td>
+                                <td class="num">@r.PayableAmount.ToString("N2")</td>
                                 <td>@r.PlannedPaymentDate.ToString("dd.MM.yyyy")</td>
                                 <td>@(r.BlockReason ?? r.Purpose ?? "—")</td>
                             </tr>
@@ -226,10 +226,10 @@
                     <thead>
                         <tr>
                             <th>Проект</th>
-                            <th class="num">ΣEMV</th>
-                            <th class="num">СКО σ</th>
-                            <th class="num">Резерв P80</th>
-                            <th class="num">Остат. EMV</th>
+                            <th class="num">ΣEMV, тыс. BYN</th>
+                            <th class="num">СКО σ, тыс. BYN</th>
+                            <th class="num">Резерв P80, тыс. BYN</th>
+                            <th class="num">Остат. EMV, тыс. BYN</th>
                         </tr>
                     </thead>
                     <tbody>

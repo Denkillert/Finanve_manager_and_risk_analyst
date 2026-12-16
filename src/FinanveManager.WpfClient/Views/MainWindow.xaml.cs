@@ -28,6 +28,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         _vm = new MainViewModel(dbFactory, session);
         DataContext = _vm;
+        ReportExportButton.Content = _vm.RoleCode == "CEO" ? "Экспорт в Excel" : "Экспорт в CSV";
         Title = $"ОАО «МАПИД» — {session.FullName} ({session.RoleName})";
         LanguageCombo.SelectedIndex = Loc.IsBy ? 1 : 0;
         _vm.PropertyChanged += ViewModel_OnPropertyChanged;
@@ -225,19 +226,23 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ExportReportCsvButton_OnClick(object sender, RoutedEventArgs e)
+    private void ExportReportButton_OnClick(object sender, RoutedEventArgs e)
     {
         var key = _vm.SelectedReportChoice?.Key ?? "report";
+        bool exportExcel = _vm.RoleCode == "CEO";
         var dialog = new SaveFileDialog
         {
-            Filter = "CSV (UTF-8)|*.csv",
-            FileName = $"{key}-report.csv"
+            Filter = exportExcel ? Loc.TranslateText("Книга Excel|*.xlsx") : "CSV (UTF-8)|*.csv",
+            FileName = exportExcel
+                ? $"{key}-report-{DateTime.Now:yyyyMMdd}.xlsx"
+                : $"{key}-report.csv"
         };
-        if (dialog.ShowDialog() == true)
-        {
-            File.WriteAllBytes(dialog.FileName, _vm.BuildCurrentReportCsvBytes());
-            ReportSaved(dialog.FileName);
-        }
+        if (dialog.ShowDialog() != true) return;
+
+        File.WriteAllBytes(
+            dialog.FileName,
+            exportExcel ? _vm.BuildCurrentReportXlsxBytes() : _vm.BuildCurrentReportCsvBytes());
+        ReportSaved(dialog.FileName);
     }
 
     private async void Export1CButton_OnClick(object sender, RoutedEventArgs e)

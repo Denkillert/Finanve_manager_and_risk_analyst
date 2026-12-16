@@ -1639,8 +1639,8 @@ public sealed class MainViewModel : ViewModelBase
             SelectedRequestCardSummary =
                 $"Заявка {req.Number} ({RussianLabels.RequestStatusName(req.Status)}) · Договор: {req.Contract?.Number ?? "—"} ({req.Contract?.Counterparty ?? "—"})\n" +
                 $"Документ-основание: {docDesc} | Статья: {req.CostItem?.Code} — {req.CostItem?.Name}\n" +
-                $"К оплате: {req.PayableAmount:N2} {req.Currency} (в BYN: {req.AmountInByn:N2}, НДС: {req.VatAmount:N2}) | Акт: {req.ActAmount:N2}, зачёт аванса: {req.AdvanceOffset:N2}, удержание: {req.RetentionAmount:N2}\n" +
-                $"Бюджетный контроль по объекту и статье: B = {free.ApprovedBudget:N2}, O = {free.GrossObligations:N2}, F = {free.PaidFact:N2} → Lдост = {free.FreeLimit:N2} тыс. BYN, Oост = {free.ObligationRemainder:N2} тыс. BYN" +
+                $"К оплате: {req.PayableAmount:N2} тыс. {req.Currency} (в BYN: {req.AmountInByn:N2} тыс., НДС: {req.VatAmount:N2} тыс.) | Акт: {req.ActAmount:N2} тыс., зачёт аванса: {req.AdvanceOffset:N2} тыс., удержание: {req.RetentionAmount:N2} тыс.\n" +
+                $"Бюджетный контроль по объекту и статье: B = {free.ApprovedBudget:N2} тыс., O = {free.GrossObligations:N2} тыс., F = {free.PaidFact:N2} тыс. → Lдост = {free.FreeLimit:N2} тыс. BYN, Oост = {free.ObligationRemainder:N2} тыс. BYN" +
                 (req.HasOverdueAdvanceWarning ? " | ВНИМАНИЕ: по договору имеется просроченный аванс!" : string.Empty);
 
             var stages = new List<string> { $"Создана: {req.CreatedAt:dd.MM HH:mm}" };
@@ -1825,7 +1825,7 @@ public sealed class MainViewModel : ViewModelBase
         switch (SelectedReportChoice.Key)
         {
             case "cash-flow-forecast":
-                RCol1 = "Дата"; RCol2 = "День"; RCol3 = "Остаток на начало"; RCol4 = "Поступления"; RCol5 = "Выплаты"; RCol6 = "Остаток / разрыв";
+                RCol1 = "Дата"; RCol2 = "День"; RCol3 = "Остаток на начало, тыс. BYN"; RCol4 = "Поступления, тыс. BYN"; RCol5 = "Выплаты, тыс. BYN"; RCol6 = "Остаток / разрыв, тыс. BYN";
                 var forecastDays = await ComputeCalendarAsync(scope, null, 90);
                 var meaningful = forecastDays
                     .Where(d => d.DayIndex <= 10 || d.Inflows > 0 || d.Outflows > 0 || d.CashGap > 0)
@@ -1842,7 +1842,7 @@ public sealed class MainViewModel : ViewModelBase
                 break;
 
             case "ceo-portfolio-dashboard":
-                RCol1 = "Код"; RCol2 = "Проект"; RCol3 = "Договор / BAC"; RCol4 = "EAC / P80"; RCol5 = "Фин. результат"; RCol6 = "CPI / SPI";
+                RCol1 = "Код"; RCol2 = "Проект"; RCol3 = "Договор / BAC, тыс. BYN"; RCol4 = "EAC / P80, тыс. BYN"; RCol5 = "Фин. результат, тыс. BYN"; RCol6 = "CPI / SPI";
                 var portfolio = await BuildForecastRowsAsync(scope);
                 ReportSubtitle = $"Сводный отчёт по портфелю (проектов: {portfolio.Count}), договорная цена {portfolio.Sum(p => p.ContractValue):N0} тыс. BYN, EAC {portfolio.Sum(p => p.Eac):N0} тыс. BYN";
                 foreach (var f in portfolio)
@@ -1856,7 +1856,7 @@ public sealed class MainViewModel : ViewModelBase
                 break;
 
             case "ceo-liquidity":
-                RCol1 = "Проект"; RCol2 = "Утверждённый бюджет B"; RCol3 = "Обязательства O"; RCol4 = "Оплачено F"; RCol5 = "Свободный лимит"; RCol6 = "Покрытие, %";
+                RCol1 = "Проект"; RCol2 = "Утверждённый бюджет B, тыс. BYN"; RCol3 = "Обязательства O, тыс. BYN"; RCol4 = "Оплачено F, тыс. BYN"; RCol5 = "Свободный лимит, тыс. BYN"; RCol6 = "Покрытие, %";
                 var liquidity = await BuildFreeLimitRowsAsync(scope);
                 var liquidityByProject = liquidity
                     .GroupBy(l => l.ProjectCode)
@@ -1884,7 +1884,7 @@ public sealed class MainViewModel : ViewModelBase
                 break;
 
             case "ceo-critical-risks":
-                RCol1 = "Код"; RCol2 = "Проект"; RCol3 = "Событие"; RCol4 = "R / зона"; RCol5 = "EMV / остаточный"; RCol6 = "Владелец / статус";
+                RCol1 = "Код"; RCol2 = "Проект"; RCol3 = "Событие"; RCol4 = "R / зона"; RCol5 = "EMV / остаточный, тыс. BYN"; RCol6 = "Владелец / статус";
                 var allProjects = await scope.Db.Projects.AsNoTracking().Where(p => !p.IsDeleted).ToDictionaryAsync(p => p.Id);
                 var criticalRisks = await scope.Db.Risks.AsNoTracking().Where(r => !r.IsDeleted).OrderByDescending(r => r.IntegralScore).ToListAsync();
                 ReportSubtitle = "Критические и высокие риски портфеля (R ≥ 10)";
@@ -1902,7 +1902,7 @@ public sealed class MainViewModel : ViewModelBase
                 break;
 
             case "project-evm-forecast":
-                RCol1 = "Код"; RCol2 = "Проект"; RCol3 = "V / BAC"; RCol4 = "PV / EV / AC"; RCol5 = "CPI / SPI"; RCol6 = "EAC / Фин. рез.";
+                RCol1 = "Код"; RCol2 = "Проект"; RCol3 = "V / BAC, тыс. BYN"; RCol4 = "PV / EV / AC, тыс. BYN"; RCol5 = "CPI / SPI"; RCol6 = "EAC / Фин. рез., тыс. BYN";
                 var forecasts = await BuildForecastRowsAsync(scope);
                 ReportSubtitle = "Прогноз стоимости по EVM и резерву P80";
                 foreach (var f in forecasts)
@@ -1910,7 +1910,7 @@ public sealed class MainViewModel : ViewModelBase
                 break;
 
             case "risks-reserve-p80":
-                RCol1 = "Код"; RCol2 = "Событие"; RCol3 = "p / Ущерб C"; RCol4 = "Интеграл R"; RCol5 = "EMV / Остат."; RCol6 = "Владелец / Статус";
+                RCol1 = "Код"; RCol2 = "Событие"; RCol3 = "p / Ущерб C, тыс. BYN"; RCol4 = "Интеграл R"; RCol5 = "EMV / Остат., тыс. BYN"; RCol6 = "Владелец / Статус";
                 var risks = await scope.Db.Risks.AsNoTracking().Where(r => !r.IsDeleted).OrderByDescending(r => r.Emv).ToListAsync();
                 var summary = RiskCalculator.CalculatePortfolioSummary(risks);
                 ReportSubtitle = $"ΣEMV = {summary.TotalEmv:N2}, σ = {summary.Sigma:N2}, P80 = {summary.ReserveP80:N2} тыс. BYN";
@@ -1919,7 +1919,7 @@ public sealed class MainViewModel : ViewModelBase
                 break;
 
             case "contracts-advances":
-                RCol1 = "Договор"; RCol2 = "Контрагент"; RCol3 = "Аванс A"; RCol4 = "Зачтено Aисп"; RCol5 = "Aост (Kисп %)"; RCol6 = "Срок / Статус";
+                RCol1 = "Договор"; RCol2 = "Контрагент"; RCol3 = "Аванс A, тыс. BYN"; RCol4 = "Зачтено Aисп, тыс. BYN"; RCol5 = "Aост, тыс. BYN (Kисп %)"; RCol6 = "Срок / Статус";
                 var contracts = await scope.Db.Contracts.AsNoTracking().Where(c => !c.IsDeleted).ToDictionaryAsync(c => c.Id);
                 var advs = await scope.Db.Advances.AsNoTracking().Where(a => !a.IsDeleted).OrderBy(a => a.DueDate).ToListAsync();
                 ReportSubtitle = "Контроль авансов Aост = A − Aисп";
@@ -1931,15 +1931,15 @@ public sealed class MainViewModel : ViewModelBase
                 break;
 
             case "payment-requests-violations":
-                RCol1 = "Номер"; RCol2 = "Тип"; RCol3 = "К оплате"; RCol4 = "Дата"; RCol5 = "Статус"; RCol6 = "Контроль / ЭЦП";
+                RCol1 = "Номер"; RCol2 = "Тип"; RCol3 = "К оплате, тыс. BYN"; RCol4 = "Дата"; RCol5 = "Статус"; RCol6 = "Контроль / ЭЦП";
                 var reqs = await scope.Db.PaymentRequests.AsNoTracking().Where(r => !r.IsDeleted).OrderByDescending(r => r.CreatedAt).ToListAsync();
                 ReportSubtitle = "Реестр платёжных заявок и блокировок";
                 foreach (var r in reqs)
-                    ReportRows.Add(new ReportRowView(r.Number, RussianLabels.RequestTypeName(r.Type), $"{r.PayableAmount:N2} {r.Currency}", r.PlannedPaymentDate.ToString("dd.MM.yyyy"), RussianLabels.RequestStatusName(r.Status), r.BlockReason ?? r.EdsSignatureThumbprint ?? r.Purpose ?? "—"));
+                    ReportRows.Add(new ReportRowView(r.Number, RussianLabels.RequestTypeName(r.Type), r.PayableAmount.ToString("N2"), r.PlannedPaymentDate.ToString("dd.MM.yyyy"), RussianLabels.RequestStatusName(r.Status), r.BlockReason ?? r.EdsSignatureThumbprint ?? r.Purpose ?? "—"));
                 break;
 
             default:
-                RCol1 = "Проект"; RCol2 = "Объект / Статья"; RCol3 = "Бюджет B"; RCol4 = "Обязат. O"; RCol5 = "Оплач. F / Q"; RCol6 = "Lдост / Oост";
+                RCol1 = "Проект"; RCol2 = "Объект / Статья"; RCol3 = "Бюджет B, тыс. BYN"; RCol4 = "Обязат. O, тыс. BYN"; RCol5 = "Оплач. F / Q, тыс. BYN"; RCol6 = "Lдост / Oост, тыс. BYN";
                 var limits = await BuildFreeLimitRowsAsync(scope);
                 ReportSubtitle = "План-факт исполнения бюджета (vFreeLimit)";
                 foreach (var l in limits)
@@ -2041,7 +2041,7 @@ public sealed class MainViewModel : ViewModelBase
             await LoadLookupsAsync();
             await LoadBudgetsAsync();
             SetStatus(stage != null
-                ? $"Добавлен объект «{obj.Name}» и этап «{stage.Name}» (PV={stage.PlannedValuePV:N2})."
+                ? $"Добавлен объект «{obj.Name}» и этап «{stage.Name}» (PV={stage.PlannedValuePV:N2} тыс. BYN)."
                 : $"Добавлен объект «{obj.Name}».", false);
         });
     }
@@ -2238,7 +2238,7 @@ public sealed class MainViewModel : ViewModelBase
                 IsVerifiedByInstruction53 = true
             };
             await scope.Db.Documents.AddAsync(doc);
-            await scope.Audit.LogAsync(_session.UserId, _session.Login, nameof(Document), doc.Number, "CREATE_ACT_S2", null, $"Payable={payable:N2}", NewActDesc);
+            await scope.Audit.LogAsync(_session.UserId, _session.Login, nameof(Document), doc.Number, "CREATE_ACT_S2", null, $"Payable={payable:N2} тыс. BYN", NewActDesc);
             await scope.Db.SaveChangesAsync();
             await LoadSiteActsAsync();
             SetStatus($"Акт {doc.Number} оформлен: к оплате = {payable:N2} тыс. BYN", false);
@@ -2613,7 +2613,7 @@ public sealed class MainViewModel : ViewModelBase
             };
             RiskCalculator.RecalculateScores(risk);
             await scope.Db.Risks.AddAsync(risk);
-            await scope.Audit.LogAsync(_session.UserId, _session.Login, nameof(Risk), risk.Code, "CREATE_RISK", null, $"EMV={risk.Emv:N2}");
+            await scope.Audit.LogAsync(_session.UserId, _session.Login, nameof(Risk), risk.Code, "CREATE_RISK", null, $"EMV={risk.Emv:N2} тыс. BYN");
             await scope.Db.SaveChangesAsync();
             await RefreshRisksAsync();
             SetStatus($"Добавлен риск {risk.Code} (EMV={risk.Emv:N2} тыс. BYN).", false);
@@ -2706,6 +2706,77 @@ public sealed class MainViewModel : ViewModelBase
         return Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray();
 
         static string Esc(string? s) => $"\"{(s ?? string.Empty).Replace("\"", "\"\"")}\"";
+    }
+
+    /// <summary>
+    /// Оформленная книга Excel для отчётов руководителя организации:
+    /// фирменный заголовок, полосы строк, числовые форматы, автофильтр и подготовка к печати.
+    /// </summary>
+    public byte[] BuildCurrentReportXlsxBytes()
+    {
+        string[] headers = [RCol1, RCol2, RCol3, RCol4, RCol5, RCol6];
+        var rows = ReportRows
+            .Select(r => new[] { r.Col1, r.Col2, r.Col3, r.Col4, r.Col5, r.Col6 })
+            .ToList();
+
+        var wb = new XlsxWorkbook();
+        var sheet = wb.AddSheet("Отчёт");
+        sheet.SetWidths(BuildReportColumnWidths(headers, rows));
+        sheet.FreezeRows(4).EnableAutoFilter();
+
+        string title = SelectedReportChoice?.Title ?? "Отчёт";
+        sheet.AddTitle(title, headers.Length);
+        sheet.AddSubtitle(ReportSubtitle, headers.Length);
+        sheet.AddSubtitle($"Сформировано: {DateTime.Now:dd.MM.yyyy HH:mm}. Роль: {RoleName}.", headers.Length);
+        sheet.AddHeader(headers.Cast<object?>().ToArray());
+
+        foreach (var row in rows)
+        {
+            bool isTotal = !string.IsNullOrEmpty(row[0])
+                && row[0].Contains("ИТОГО", StringComparison.OrdinalIgnoreCase);
+            var cells = row.Select(ParseReportCell).ToArray();
+            if (isTotal)
+                sheet.AddTotalRow(cells);
+            else
+                sheet.AddRow(cells);
+        }
+
+        return wb.Build();
+    }
+
+    private static double[] BuildReportColumnWidths(IReadOnlyList<string> headers, IReadOnlyList<string[]> rows)
+    {
+        var widths = new double[headers.Count];
+        for (int col = 0; col < headers.Count; col++)
+        {
+            int maxLength = headers[col]?.Length ?? 0;
+            foreach (var row in rows)
+            {
+                if (col < row.Length && !string.IsNullOrEmpty(row[col]))
+                    maxLength = Math.Max(maxLength, row[col].Length);
+            }
+
+            double min = col == 0 ? 12d : 15d;
+            double max = col == 0 ? 16d : col == 1 ? 46d : 28d;
+            widths[col] = Math.Clamp(maxLength + 2, min, max);
+        }
+        return widths;
+    }
+
+    private static object? ParseReportCell(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return value;
+        string trimmed = value.Trim();
+        // «12.2026» — это месяц и год, а не дробное число: оставляем подпись текстом.
+        if (System.Text.RegularExpressions.Regex.IsMatch(trimmed, @"^\d{1,2}\.\d{4}$|^\d{4}\.\d{1,2}$"))
+            return trimmed;
+        string normalized = trimmed.Replace(" ", string.Empty).Replace("\u00A0", string.Empty);
+        if (normalized.Contains(',') && !normalized.Contains('.'))
+            normalized = normalized.Replace(',', '.');
+        if (decimal.TryParse(normalized, NumberStyles.Any, CultureInfo.InvariantCulture, out var number))
+            return number;
+        return trimmed;
     }
 
     private void LoadMaterialForEdit()

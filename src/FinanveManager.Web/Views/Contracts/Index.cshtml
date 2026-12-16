@@ -117,7 +117,7 @@
                                 <input name="supplierName" value="@m.SupplierName" placeholder="ООО «Поставщик»" />
                             </div>
                             <div class="field">
-                                <label>Цена вручную за @m.Unit</label>
+                                <label>Цена вручную за @m.Unit, BYN</label>
                                 <input type="number" step="0.01" min="0" name="agreedUnitPrice"
                                        value="@((m.AgreedUnitPrice ?? 0m).ToString(System.Globalization.CultureInfo.InvariantCulture))" />
                             </div>
@@ -135,7 +135,7 @@
                     {
                         if (m.PaymentRequestId.HasValue)
                         {
-                            <p class="supply-supplier">Платёжная заявка: <strong>@(m.PaymentRequest?.Number ?? "сформирована")</strong>@(m.PaymentRequest != null ? $" · {m.PaymentRequest.PayableAmount:N2} BYN · {RussianLabels.RequestStatusName(m.PaymentRequest.Status)}" : "")</p>
+                            <p class="supply-supplier">Платёжная заявка: <strong>@(m.PaymentRequest?.Number ?? "сформирована")</strong>@(m.PaymentRequest != null ? $" · {m.PaymentRequest.PayableAmount:N2} тыс. BYN · {RussianLabels.RequestStatusName(m.PaymentRequest.Status)}" : "")</p>
                         }
                         else
                         {
@@ -222,10 +222,10 @@
                     <th>Номер</th>
                     <th>Контрагент (УНП)</th>
                     <th>Направление</th>
-                    <th class="num">Цена с доп. согл.</th>
+                    <th class="num">Цена с доп. согл., тыс. BYN</th>
                     <th class="num">Удержание %</th>
-                    <th class="num">Обязат. O / Оплач. F</th>
-                    <th class="num">Остаток договора</th>
+                    <th class="num">Обязат. O / Оплач. F, тыс. BYN</th>
+                    <th class="num">Остаток договора, тыс. BYN</th>
                 </tr>
             </thead>
             <tbody>
@@ -238,7 +238,7 @@
                         <td><strong>@c.Number</strong><div class="muted">@c.SpecificationNotes</div></td>
                         <td>@c.Counterparty<div class="muted">УНП @c.CounterpartyUnp · до @c.EndDate.ToString("dd.MM.yyyy")</div></td>
                         <td><span class="badge @(c.Direction == ContractDirection.CustomerIncoming ? "badge-success" : "badge-info")">@RussianLabels.ContractDirectionName(c.Direction)</span></td>
-                        <td class="num"><strong>@c.EffectiveTotalAmount.ToString("N2")</strong> @c.Currency</td>
+                        <td class="num"><strong>@c.EffectiveTotalAmount.ToString("N2")</strong></td>
                         <td class="num">@c.RetentionPercent.ToString("N1") %</td>
                         <td class="num">@gross.ToString("N2") / @paid.ToString("N2")</td>
                         <td class="num"><strong>@rem.ToString("N2")</strong></td>
@@ -444,7 +444,7 @@
                 </select>
             </div>
             <div class="field">
-                <label>Сумма договора</label>
+                <label>Сумма договора, тыс. BYN</label>
                 <input type="number" step="0.01" name="totalAmount" value="1500.00" required />
             </div>
             <div class="field">
@@ -488,9 +488,9 @@
                 <tr>
                     <th>Договор</th>
                     <th>Источник</th>
-                    <th class="num">Выдан A</th>
-                    <th class="num">Зачтено Aисп</th>
-                    <th class="num">Остаток Aост</th>
+                    <th class="num">Выдан A, тыс. BYN</th>
+                    <th class="num">Зачтено Aисп, тыс. BYN</th>
+                    <th class="num">Остаток Aост, тыс. BYN</th>
                     <th class="num">Kисп %</th>
                     <th>Срок возврата/зачёта</th>
                     <th>Зачёт аванса</th>

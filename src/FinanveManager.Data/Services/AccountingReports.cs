@@ -432,7 +432,7 @@ public static class AccountingReports
         sheet.SetWidths(10, 58, 18, 18, 18).FreezeRows(5);
         sheet.AddTitle("БУХГАЛТЕРСКИЙ БАЛАНС (форма 1)", 5);
         sheet.AddSubtitle($"{ctx.OrganizationName}, УНП {ctx.OrganizationUnp}");
-        sheet.AddSubtitle($"на {ctx.PeriodEnd:dd.MM.yyyy} (период {ctx.PeriodStart:dd.MM.yyyy} — {ctx.PeriodEnd:dd.MM.yyyy})");
+        sheet.AddSubtitle($"на {ctx.PeriodEnd:dd.MM.yyyy} (период {ctx.PeriodStart:dd.MM.yyyy} — {ctx.PeriodEnd:dd.MM.yyyy}) · Единица измерения: BYN");
         sheet.AddBlank();
         sheet.AddHeader("Код", "Наименование показателя", "На начало периода", "На конец периода", "Отклонение");
 
@@ -491,7 +491,7 @@ public static class AccountingReports
         var sheet = wb.AddSheet("ОСВ");
         sheet.SetWidths(10, 52, 16, 16, 16, 16, 16, 16).FreezeRows(6);
         sheet.AddTitle("ОБОРОТНО-САЛЬДОВАЯ ВЕДОМОСТЬ", 8);
-        sheet.AddSubtitle($"за период {ctx.PeriodStart:dd.MM.yyyy} — {ctx.PeriodEnd:dd.MM.yyyy}");
+        sheet.AddSubtitle($"за период {ctx.PeriodStart:dd.MM.yyyy} — {ctx.PeriodEnd:dd.MM.yyyy} · Единица измерения: BYN");
         sheet.AddBlank();
         sheet.AddHeader("Счёт", "Наименование счёта", "Сальдо нач. Дт", "Сальдо нач. Кт",
             "Оборот Дт", "Оборот Кт", "Сальдо кон. Дт", "Сальдо кон. Кт");
@@ -513,7 +513,7 @@ public static class AccountingReports
         var sheet = wb.AddSheet("Движение денег");
         sheet.SetWidths(10, 58, 18, 18).FreezeRows(5);
         sheet.AddTitle("ОТЧЁТ О ДВИЖЕНИИ ДЕНЕЖНЫХ СРЕДСТВ", 4);
-        sheet.AddSubtitle($"за период {ctx.PeriodStart:dd.MM.yyyy} — {ctx.PeriodEnd:dd.MM.yyyy}");
+        sheet.AddSubtitle($"за период {ctx.PeriodStart:dd.MM.yyyy} — {ctx.PeriodEnd:dd.MM.yyyy} · Единица измерения: BYN");
         sheet.AddBlank();
         sheet.AddHeader("Код", "Показатель", "Приход", "Расход");
 
@@ -541,7 +541,7 @@ public static class AccountingReports
         sheet.SetWidths(10, 64, 20, 20).FreezeRows(5);
         sheet.AddTitle("ОТЧЁТ О ПРИБЫЛЯХ И УБЫТКАХ (форма 2)", 4);
         sheet.AddSubtitle($"{ctx.OrganizationName}, УНП {ctx.OrganizationUnp}");
-        sheet.AddSubtitle($"за период {ctx.PeriodStart:dd.MM.yyyy} — {ctx.PeriodEnd:dd.MM.yyyy}");
+        sheet.AddSubtitle($"за период {ctx.PeriodStart:dd.MM.yyyy} — {ctx.PeriodEnd:dd.MM.yyyy} · Единица измерения: BYN");
         sheet.AddBlank();
         sheet.AddHeader("Код", "Наименование показателя", "За отчётный период", "За аналогичный период");
 
@@ -568,7 +568,7 @@ public static class AccountingReports
         sheet.SetWidths(8, 24, 12, 42, 12, 16, 16, 16).FreezeRows(6);
         sheet.AddTitle("РЕЕСТР НАЛОГА НА ДОБАВЛЕННУЮ СТОИМОСТЬ", 8);
         sheet.AddSubtitle($"{ctx.OrganizationName}, УНП {ctx.OrganizationUnp}");
-        sheet.AddSubtitle($"Налоговый период: {ctx.PeriodStart:dd.MM.yyyy} — {ctx.PeriodEnd:dd.MM.yyyy}");
+        sheet.AddSubtitle($"Налоговый период: {ctx.PeriodStart:dd.MM.yyyy} — {ctx.PeriodEnd:dd.MM.yyyy} · Единица измерения: BYN");
         sheet.AddBlank();
         sheet.AddHeader("№", "Тип операции", "Дата", "Контрагент / основание", "Ставка", "Стоимость без НДС", "НДС", "Всего с НДС");
 
@@ -616,7 +616,7 @@ public static class AccountingReports
         sheet.SetWidths(8, 30, 16, 12, 36, 16, 16, 18, 14).FreezeRows(6);
         sheet.AddTitle("РЕЕСТР ПЕРВИЧНЫХ УЧЁТНЫХ ДОКУМЕНТОВ", 9);
         sheet.AddSubtitle($"{ctx.OrganizationName}, УНП {ctx.OrganizationUnp}");
-        sheet.AddSubtitle($"за период {ctx.PeriodStart:dd.MM.yyyy} — {ctx.PeriodEnd:dd.MM.yyyy}");
+        sheet.AddSubtitle($"за период {ctx.PeriodStart:dd.MM.yyyy} — {ctx.PeriodEnd:dd.MM.yyyy} · Единица измерения: BYN");
         sheet.AddBlank();
         sheet.AddHeader("№", "Вид документа", "Номер", "Дата", "Контрагент / содержание", "Сумма без НДС", "НДС", "Всего", "Проверен");
 
@@ -655,7 +655,7 @@ public static class AccountingReports
         sheet.SetWidths(8, 14, 36, 30, 16, 16, 16, 14).FreezeRows(6);
         sheet.AddTitle("РЕЕСТР ДЕБИТОРСКОЙ И КРЕДИТОРСКОЙ ЗАДОЛЖЕННОСТИ", 8);
         sheet.AddSubtitle($"{ctx.OrganizationName}, УНП {ctx.OrganizationUnp}");
-        sheet.AddSubtitle($"на {ctx.PeriodEnd:dd.MM.yyyy}");
+        sheet.AddSubtitle($"на {ctx.PeriodEnd:dd.MM.yyyy} · Единица измерения: BYN");
         sheet.AddBlank();
         sheet.AddHeader("№", "Тип", "Контрагент", "Документ", "Сумма", "Погашено", "Остаток", "Просрочено");
 
@@ -799,7 +799,7 @@ public static class AccountingReports
         sheet.SetWidths(8, 18, 14, 36, 18, 16, 16, 20).FreezeRows(6);
         sheet.AddTitle("РЕЕСТР ПЛАТЕЖЕЙ И БАНКОВСКИХ ОПЕРАЦИЙ", 8);
         sheet.AddSubtitle($"{ctx.OrganizationName}, УНП {ctx.OrganizationUnp}");
-        sheet.AddSubtitle($"за период {ctx.PeriodStart:dd.MM.yyyy} — {ctx.PeriodEnd:dd.MM.yyyy}");
+        sheet.AddSubtitle($"за период {ctx.PeriodStart:dd.MM.yyyy} — {ctx.PeriodEnd:dd.MM.yyyy} · Единица измерения: BYN");
         sheet.AddBlank();
         sheet.AddHeader("№", "Платёжное поручение", "Дата", "Контрагент / назначение", "Заявка", "Валюта", "Сумма", "Сумма в BYN");
 

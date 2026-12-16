@@ -770,7 +770,7 @@ public class RequestsController : Controller
                 $"Gross={grossAmount:N2};Payable={payable:N2}", actWorkDescription, ct);
             await _db.SaveChangesAsync(ct);
 
-            TempData["Success"] = $"Акт {doc.Number} зарегистрирован: к оплате = {payable:N2} тыс. BYN";
+            TempData["Success"] = $"Акт {doc.Number} зарегистрирован: к оплате = {payable:N2} BYN";
         }
         catch (DomainException ex)
         {
